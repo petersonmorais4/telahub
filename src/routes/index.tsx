@@ -70,8 +70,8 @@ const benefits = [
   },
   {
     icon: Users,
-    title: "Público segmentado",
-    text: "Escolha horários e dias para impactar quem você quer, no momento certo.",
+    title: "Valores acessíveis",
+    text: "Anuncie sua marca a partir de R$ 59,90 por mês, sem complicação.",
   },
   {
     icon: MonitorPlay,
