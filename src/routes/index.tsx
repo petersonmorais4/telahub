@@ -221,7 +221,7 @@ function Index() {
             Mídia indoor em Jundiaí e Região
           </p>
           <h1 className="mt-4 max-w-3xl text-4xl font-bold leading-tight text-foreground sm:text-5xl">
-            Seu anúncio nas telas de salões, academias e restaurantes da região
+            Seu Anúncio nas telas de salões, studios e lojas na região de Jundiaí
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
             Anúncios de 15 segundos em telas nas recepções e áreas de espera dos nossos parceiros, com relatório de exibições para você acompanhar.
