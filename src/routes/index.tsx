@@ -71,7 +71,7 @@ const benefits = [
   {
     icon: Users,
     title: "Valores acessíveis",
-    text: "Anuncie sua marca a partir de R$ 59,90 por mês, sem complicação.",
+    text: "Anuncie sua marca a partir de R$ 59,90 por mês, sem fidelidade.",
   },
   {
     icon: MonitorPlay,
