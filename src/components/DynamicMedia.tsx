@@ -3,6 +3,7 @@ import { useState } from "react";
 import { CloudSun, Clapperboard, Newspaper, TrendingDown, TrendingUp, Wind } from "lucide-react";
 
 import g1Logo from "@/assets/g1-logo.jpg.asset.json";
+import moviecomLogo from "@/assets/moviecom-logo.png.asset.json";
 import { requestLiveContent } from "@/lib/live-content-request";
 import type { MediaRow } from "@/lib/signage";
 import { cn } from "@/lib/utils";
@@ -158,13 +159,14 @@ function MoviesSlide({ items, cinema, className }: { items: Array<{ title: strin
   const count = Math.min(4, items.length);
   const shown = Array.from({ length: count }, (_, n) => items[(start + n) % items.length]!);
   return (
-    <div className={cn("flex h-full w-full flex-col bg-background px-[4%] pb-[11%] pt-[3%] text-foreground", className)}>
+    <div className={cn("flex h-full w-full flex-col bg-background px-[4%] pb-[3%] pt-[2%] text-foreground", className)}>
       <div className="flex shrink-0 items-center gap-[1.5vmin]">
         <Clapperboard className="h-[6vmin] w-[6vmin] text-primary" aria-hidden />
         <div className="min-w-0">
           <p className="text-[2.2vmin] uppercase tracking-widest text-muted-foreground">Em cartaz</p>
           <h2 className="truncate font-display text-[4.5vmin] font-bold leading-tight">{cinema}</h2>
         </div>
+        <img src={moviecomLogo.url} alt="Moviecom" className="ml-auto h-[5.5vmin] w-auto shrink-0 object-contain" />
       </div>
       <ul className="mt-[3vmin] grid min-h-0 flex-1 gap-[2.5vmin]" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
         {shown.map((movie) => (
