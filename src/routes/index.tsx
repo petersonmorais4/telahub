@@ -1,5 +1,5 @@
 import estudioEc from "@/assets/estudio_ec.png.asset.json";
-import vidaPilates from "@/assets/vida-pilates.png.asset.json";
+import vidaPilates from "@/assets/vida-pilates-sala.jpg.asset.json";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ClientOnly } from "@tanstack/react-router";
