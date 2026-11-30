@@ -81,7 +81,7 @@ const benefits = [
   {
     icon: BarChart3,
     title: "Métricas claras",
-    text: "Relatório de exibições para você saber exatamente o que foi veiculado.",
+    text: "Relatório de exibições para você saber exatamente o que foi veiculado, enviado toda segunda-feira por e-mail.",
   },
 ];
 
