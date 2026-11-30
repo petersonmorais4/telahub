@@ -4,7 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Download, MoreVertical, Newspaper, Pencil, Plus, Trash2 } from "lucide-react";
+import { Download, MoreVertical, Clapperboard, Newspaper, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { AdminShell } from "@/components/admin/AdminShell";
 import { MediaPreview } from "@/components/admin/MediaPreview";
@@ -151,6 +151,30 @@ function AnunciosPage() {
     onError: (error: Error) => toast.error("Não foi possível adicionar", { description: error.message }),
   });
 
+  const addMovies = useMutation({
+    mutationFn: async () => {
+      const existing = await supabase.from("media").select("id").eq("type", "movies").limit(1);
+      if (existing.error) throw existing.error;
+      if (existing.data.length) return false;
+      const { error } = await supabase.from("media").insert({
+        title: "Cinema em cartaz – Maxi Shopping",
+        type: "movies",
+        storage_path: `dynamic/movies/${crypto.randomUUID()}`,
+        duration: 15,
+        content_config: {},
+      });
+      if (error) throw error;
+      return true;
+    },
+    onSuccess: (created) => {
+      queryClient.invalidateQueries({ queryKey: ["anuncios"] });
+      toast.success(created ? "Cinema em cartaz criado" : "Cinema em cartaz já está disponível", {
+        description: "Agora inclua \"Cinema em cartaz\" entre os anúncios na tela de Playlists.",
+      });
+    },
+    onError: (error: Error) => toast.error("Não foi possível adicionar", { description: error.message }),
+  });
+
   const deleteMedia = useMutation({
     mutationFn: async (media: MediaRow) => {
       await supabase.storage.from(MEDIA_BUCKET).remove([media.storage_path]);
@@ -291,6 +315,9 @@ function AnunciosPage() {
         <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => addNews.mutate()} disabled={addNews.isPending}>
           <Newspaper className="mr-2 h-4 w-4" /> Notícias G1
+        </Button>
+        <Button variant="outline" onClick={() => addMovies.mutate()} disabled={addMovies.isPending}>
+          <Clapperboard className="mr-2 h-4 w-4" /> Cinema em cartaz
         </Button>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>

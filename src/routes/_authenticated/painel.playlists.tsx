@@ -27,6 +27,7 @@ function mediaKind(media: MediaRow | undefined) {
   if (media.type === "weather") return `Clima · ${media.duration}s`;
   if (media.type === "market") return `Ibovespa · ${media.duration}s`;
   if (media.type === "news") return `Notícias G1 · ${media.duration}s`;
+  if (media.type === "movies") return `Cinema em cartaz · ${media.duration}s`;
   return `Imagem · ${media.duration}s`;
 }
 
@@ -272,9 +273,9 @@ function PlaylistsPage() {
                       <SelectValue placeholder="Escolher anúncio" />
                     </SelectTrigger>
                     <SelectContent>
-                      {(data?.media ?? []).filter((media) => !isDynamicMedia(media) || media.type === "news").map((media) => (
+                      {(data?.media ?? []).filter((media) => !isDynamicMedia(media) || media.type === "news" || media.type === "movies").map((media) => (
                         <SelectItem key={media.id} value={media.id}>
-                          {media.type === "news" ? `📰 ${media.title}` : media.title}
+                          {media.type === "news" ? `📰 ${media.title}` : media.type === "movies" ? `🎬 ${media.title}` : media.title}
                         </SelectItem>
                       ))}
                     </SelectContent>

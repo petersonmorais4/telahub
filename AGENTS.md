@@ -22,3 +22,4 @@
 - Player Realtime uses one fixed-name channel per screen with only screens (filtered by id, ignoring heartbeat columns) and playlist_items (filtered), exponential backoff and refresh only after a real drop, because unfiltered multi-table channels caused a join/refresh storm that dominated database load.
 - Keep exhibition log indexes on played_at and (media_id, played_at): dashboard and report date-order queries must avoid full-history scans without changing logging or report contents.
 - Advertiser and partner presentations share a prop-driven PlacesCarousel to keep gallery transitions consistent without changing page-specific content.
+- The "movies" media type scrapes Moviecom Jundiaí Maxi (cookie praca=JU2) server-side with a 30-min in-memory cache, because the site renders the cinema per cookie and has no API.

@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 import type { Json } from "@/integrations/supabase/types";
 
-export type MediaType = "image" | "video" | "weather" | "market" | "news";
+export type MediaType = "image" | "video" | "weather" | "market" | "news" | "movies";
 
 export interface MediaRow {
   id: string;
@@ -18,7 +18,7 @@ export interface MediaRow {
 }
 
 export function isDynamicMedia(media: Pick<MediaRow, "type">): boolean {
-  return media.type === "weather" || media.type === "market" || media.type === "news";
+  return media.type === "weather" || media.type === "market" || media.type === "news" || media.type === "movies";
 }
 
 export interface PlaylistRow {
@@ -177,7 +177,7 @@ export function buildPlaylistQueue(
     .flatMap<PlayableItem>((item) => {
       const media = mediaById.get(item.media_id);
       // Clima e mercado ficam no rodapé; notícias entram como slide de tela cheia.
-      if (!media || (isDynamicMedia(media) && media.type !== "news") || !media.active || !withinDateRange(media, now)) return [];
+      if (!media || (isDynamicMedia(media) && media.type !== "news" && media.type !== "movies") || !media.active || !withinDateRange(media, now)) return [];
       const mediaSchedules = schedules.filter((s) => s.media_id === media.id);
       if (mediaSchedules.length > 0 && !mediaSchedules.some((s) => scheduleMatches(s, now))) return [];
       return [{ itemId: item.id, media }];

@@ -17,7 +17,7 @@ export const Route = createFileRoute("/api/public/live-content")({
         }
         try {
           return Response.json(await loadLiveContent(input.data), {
-            headers: { "Cache-Control": input.data.type === "news" ? "public, max-age=600" : "public, max-age=60" },
+            headers: { "Cache-Control": input.data.type === "news" || input.data.type === "movies" ? "public, max-age=1800" : "public, max-age=60" },
           });
         } catch {
           return Response.json({ error: "Informações temporariamente indisponíveis." }, {

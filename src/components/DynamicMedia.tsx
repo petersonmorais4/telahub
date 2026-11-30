@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { CloudSun, Newspaper, TrendingDown, TrendingUp, Wind } from "lucide-react";
+import { CloudSun, Clapperboard, Newspaper, TrendingDown, TrendingUp, Wind } from "lucide-react";
 
 import g1Logo from "@/assets/g1-logo.jpg.asset.json";
 import { requestLiveContent } from "@/lib/live-content-request";
@@ -40,20 +40,21 @@ export function DynamicMedia({
 }) {
   const isWeather = media.type === "weather";
   const isNews = media.type === "news";
+  const isMovies = media.type === "movies";
   const city = configCity(media);
   const { data, isError } = useQuery({
     ...liveQueryPolicy,
     queryKey: ["live-content", media.type, isWeather ? city : null],
     queryFn: () =>
-      requestLiveContent(isWeather ? { type: "weather", city } : isNews ? { type: "news" } : { type: "market" }),
-    staleTime: (isNews ? 10 : 5) * 60_000,
+      requestLiveContent(isWeather ? { type: "weather", city } : isNews ? { type: "news" } : isMovies ? { type: "movies" } : { type: "market" }),
+    staleTime: (isMovies ? 30 : isNews ? 10 : 5) * 60_000,
     refetchInterval: (query) => liveRefetchInterval(Boolean(query.state.data)),
   });
 
   if (compact) {
     return (
       <div className={cn("flex items-center justify-center bg-secondary text-primary", className)}>
-        {isWeather ? <CloudSun className="h-7 w-7" aria-hidden /> : isNews ? <Newspaper className="h-7 w-7" aria-hidden /> : <TrendingUp className="h-7 w-7" aria-hidden />}
+        {isWeather ? <CloudSun className="h-7 w-7" aria-hidden /> : isNews ? <Newspaper className="h-7 w-7" aria-hidden /> : isMovies ? <Clapperboard className="h-7 w-7" aria-hidden /> : <TrendingUp className="h-7 w-7" aria-hidden />}
       </div>
     );
   }
@@ -61,7 +62,7 @@ export function DynamicMedia({
   if (!data || isError) {
     return (
       <div className={cn("flex h-full w-full flex-col items-center justify-center gap-5 bg-background text-foreground", className)}>
-        {isWeather ? <CloudSun className="h-20 w-20 text-primary" aria-hidden /> : isNews ? <Newspaper className="h-20 w-20 text-primary" aria-hidden /> : <TrendingUp className="h-20 w-20 text-primary" aria-hidden />}
+        {isWeather ? <CloudSun className="h-20 w-20 text-primary" aria-hidden /> : isNews ? <Newspaper className="h-20 w-20 text-primary" aria-hidden /> : isMovies ? <Clapperboard className="h-20 w-20 text-primary" aria-hidden /> : <TrendingUp className="h-20 w-20 text-primary" aria-hidden />}
         <p className="text-3xl font-semibold">{isError ? "Atualizando informações…" : "Carregando informações…"}</p>
       </div>
     );
@@ -88,7 +89,9 @@ export function DynamicMedia({
   }
 
   if (data.type === "news") return <NewsSlide items={data.items} className={className} />;
+  if (data.type === "movies") return <MoviesSlide items={data.items} cinema={data.cinema} className={className} />;
 
+  if (data.type !== "market") return null;
   const positive = data.change >= 0;
   const TrendIcon = positive ? TrendingUp : TrendingDown;
   return (
@@ -141,6 +144,44 @@ function NewsSlide({ items, className }: { items: Array<{ title: string; summary
         <p className="news-slide-source shrink-0 text-muted-foreground">Fonte: g1.globo.com</p>
       </div>
       </div>
+    </div>
+  );
+}
+
+const RATING_COLORS: Record<string, string> = {
+  L: "bg-green-600", "10": "bg-sky-600", "12": "bg-yellow-500 text-black", "14": "bg-orange-500", "16": "bg-red-600", "18": "bg-black ring-1 ring-white/40",
+};
+
+function MoviesSlide({ items, cinema, className }: { items: Array<{ title: string; poster: string | null; rating: string | null; details: string | null }>; cinema: string; className?: string | undefined }) {
+  // Each appearance starts at a different movie so every title gets screen time.
+  const [start] = useState(() => (Math.floor(Date.now() / 60_000) * 4) % Math.max(items.length, 1));
+  const count = Math.min(4, items.length);
+  const shown = Array.from({ length: count }, (_, n) => items[(start + n) % items.length]!);
+  return (
+    <div className={cn("flex h-full w-full flex-col bg-background px-[4%] pb-[11%] pt-[3%] text-foreground", className)}>
+      <div className="flex shrink-0 items-center gap-[1.5vmin]">
+        <Clapperboard className="h-[6vmin] w-[6vmin] text-primary" aria-hidden />
+        <div className="min-w-0">
+          <p className="text-[2.2vmin] uppercase tracking-widest text-muted-foreground">Em cartaz</p>
+          <h2 className="truncate font-display text-[4.5vmin] font-bold leading-tight">{cinema}</h2>
+        </div>
+      </div>
+      <ul className="mt-[3vmin] grid min-h-0 flex-1 gap-[2.5vmin]" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
+        {shown.map((movie) => (
+          <li key={movie.title} className="flex min-h-0 min-w-0 flex-col">
+            <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl bg-secondary">
+              {movie.poster && <img src={movie.poster} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />}
+              {movie.rating && (
+                <span className={cn("absolute right-[1vmin] top-[1vmin] flex h-[5vmin] min-w-[5vmin] items-center justify-center rounded-md px-[0.6vmin] text-[2.6vmin] font-bold text-white", RATING_COLORS[movie.rating] ?? "bg-muted")}>
+                  {movie.rating}
+                </span>
+              )}
+            </div>
+            <p className="mt-[1.2vmin] line-clamp-2 shrink-0 text-[2.6vmin] font-semibold leading-tight">{movie.title}</p>
+            {movie.details && <p className="shrink-0 truncate text-[2vmin] text-muted-foreground">{movie.details}</p>}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
