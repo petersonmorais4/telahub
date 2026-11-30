@@ -203,6 +203,22 @@
   .news-slide-others { grid-template-columns: 1fr; gap: 12px; }
 }
 
+/* Movie layout follows the player area, not the device's unrotated viewport. */
+.movies-slide { container: movies / size; }
+.movies-slide-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+.movies-slide-grid[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
+.movies-slide-grid[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.movies-slide-grid[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@container movies (aspect-ratio < 1) {
+  .movies-slide-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .movies-slide-grid[data-count="1"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .movies-slide-grid[data-count="2"] { grid-template-rows: minmax(0, 1fr); }
+  .movies-slide-grid[data-count="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .movies-slide-poster { object-fit: contain; }
+  .movies-slide-cinema { white-space: normal; overflow: visible; font-size: 3.6cqmin; }
+  .movies-slide-logo { max-width: 24cqw; height: 5cqmin; }
+}
+
 /* Player: transições suaves entre itens (crossfade sem piscadas) */
 @keyframes signage-fade-in {
   from {

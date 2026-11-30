@@ -157,30 +157,30 @@ function MoviesSlide({ items, cinema, className }: { items: Array<{ title: strin
   // Each appearance starts at a different movie so every title gets screen time.
   const [start] = useState(() => (Math.floor(Date.now() / 60_000) * 4) % Math.max(items.length, 1));
   const count = Math.min(4, items.length);
-  const shown = Array.from({ length: count }, (_, n) => items[(start + n) % items.length]!);
+  const shown = Array.from({ length: count }, (_, n) => items[(start + n) % items.length]).filter((movie) => movie !== undefined);
   return (
-    <div className={cn("flex h-full w-full flex-col bg-background px-[4%] pb-[3%] pt-[2%] text-foreground", className)}>
-      <div className="flex shrink-0 items-center gap-[1.5vmin]">
-        <Clapperboard className="h-[6vmin] w-[6vmin] text-primary" aria-hidden />
+    <div className={cn("movies-slide flex h-full w-full flex-col bg-background px-[4%] pb-[3%] pt-[2%] text-foreground", className)}>
+      <div className="movies-slide-header flex shrink-0 items-center gap-[1.5cqmin]">
+        <Clapperboard className="h-[6cqmin] w-[6cqmin] shrink-0 text-primary" aria-hidden />
         <div className="min-w-0">
-          <p className="text-[2.2vmin] uppercase tracking-widest text-muted-foreground">Em cartaz</p>
-          <h2 className="truncate font-display text-[4.5vmin] font-bold leading-tight">{cinema}</h2>
+          <p className="text-[2.2cqmin] uppercase tracking-widest text-muted-foreground">Em cartaz</p>
+          <h2 className="movies-slide-cinema truncate font-display text-[4.5cqmin] font-bold leading-tight">{cinema}</h2>
         </div>
-        <img src={moviecomLogo.url} alt="Moviecom" className="ml-auto h-[5.5vmin] w-auto shrink-0 object-contain" />
+        <img src={moviecomLogo.url} alt="Moviecom" className="movies-slide-logo ml-auto h-[5.5cqmin] w-auto shrink-0 object-contain" />
       </div>
-      <ul className="mt-[3vmin] grid min-h-0 flex-1 gap-[2.5vmin]" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
+      <ul className="movies-slide-grid mt-[3cqmin] grid min-h-0 flex-1 gap-[2.5cqmin]" data-count={count}>
         {shown.map((movie) => (
           <li key={movie.title} className="flex min-h-0 min-w-0 flex-col">
             <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl bg-secondary">
-              {movie.poster && <img src={movie.poster} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />}
+              {movie.poster && <img src={movie.poster} alt="" referrerPolicy="no-referrer" className="movies-slide-poster absolute inset-0 h-full w-full object-cover" />}
               {movie.rating && (
-                <span className={cn("absolute right-[1vmin] top-[1vmin] flex h-[5vmin] min-w-[5vmin] items-center justify-center rounded-md px-[0.6vmin] text-[2.6vmin] font-bold text-white", RATING_COLORS[movie.rating] ?? "bg-muted")}>
+                <span className={cn("absolute right-[1cqmin] top-[1cqmin] flex h-[5cqmin] min-w-[5cqmin] items-center justify-center rounded-md px-[0.6cqmin] text-[2.6cqmin] font-bold text-white", RATING_COLORS[movie.rating] ?? "bg-muted")}>
                   {movie.rating}
                 </span>
               )}
             </div>
-            <p className="mt-[1.2vmin] line-clamp-2 shrink-0 text-[2.6vmin] font-semibold leading-tight">{movie.title}</p>
-            {movie.details && <p className="shrink-0 truncate text-[2vmin] text-muted-foreground">{movie.details}</p>}
+            <p className="mt-[1.2cqmin] line-clamp-2 shrink-0 text-[2.6cqmin] font-semibold leading-tight">{movie.title}</p>
+            {movie.details && <p className="shrink-0 truncate text-[2cqmin] text-muted-foreground">{movie.details}</p>}
           </li>
         ))}
       </ul>

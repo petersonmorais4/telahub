@@ -23,3 +23,4 @@
 - Keep exhibition log indexes on played_at and (media_id, played_at): dashboard and report date-order queries must avoid full-history scans without changing logging or report contents.
 - Advertiser and partner presentations share a prop-driven PlacesCarousel to keep gallery transitions consistent without changing page-specific content.
 - The "movies" media type scrapes Moviecom Jundiaí Maxi (cookie praca=JU2) server-side with a 30-min in-memory cache, because the site renders the cinema per cookie and has no API.
+- Movie slides use a named size container to show a 2×2 grid with uncropped posters in portrait and a single row in landscape, because rotated players must follow their actual content area rather than device orientation.
