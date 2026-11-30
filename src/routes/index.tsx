@@ -218,7 +218,7 @@ function Index() {
 
         <div className="mx-auto w-full max-w-6xl px-6 pb-16 pt-40 sm:pb-20 sm:pt-44">
           <p className="text-sm font-medium uppercase tracking-[0.2em] text-primary">
-            Mídia indoor em Jundiaí e Região
+            Mídia indoor em Jundiaí, Várzea Pta. e Campo Limpo Pta.
           </p>
           <h1 className="mt-4 max-w-3xl text-4xl font-bold leading-tight text-foreground sm:text-5xl">
             Seu Anúncio nas telas de salões, studios e lojas na região de Jundiaí
