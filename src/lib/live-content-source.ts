@@ -85,6 +85,7 @@ interface YahooChartResponse {
     result?: Array<{
       meta?: {
         regularMarketPrice?: number;
+        regularMarketChangePercent?: number;
         chartPreviousClose?: number;
         previousClose?: number;
         regularMarketTime?: number;
@@ -217,18 +218,21 @@ export async function loadLiveContent(data: z.infer<typeof liveContentInput>): P
     }
 
     const marketResponse = await fetch(
-      "https://query1.finance.yahoo.com/v8/finance/chart/%5EBVSP?range=5d&interval=1d",
+      "https://query1.finance.yahoo.com/v8/finance/chart/%5EBVSP?range=1d&interval=1d",
       { headers: { Accept: "application/json", "User-Agent": "TelaHUB/1.0" } },
     );
     if (!marketResponse.ok) throw new Error("A cotação está temporariamente indisponível.");
     const chart = (await marketResponse.json()) as YahooChartResponse;
     const meta = chart.chart?.result?.[0]?.meta;
     const value = meta?.regularMarketPrice;
-    const previous = meta?.chartPreviousClose ?? meta?.previousClose;
-    if (typeof value !== "number" || typeof previous !== "number") {
+    // With range=1d, chartPreviousClose refers to the previous session, not five days ago.
+    const previous = meta?.previousClose ?? meta?.chartPreviousClose;
+    if (typeof value !== "number" || !Number.isFinite(value) ||
+        typeof previous !== "number" || !Number.isFinite(previous) || previous <= 0) {
       throw new Error("A cotação está temporariamente indisponível.");
     }
     const change = value - previous;
+    const dailyPercent = meta?.regularMarketChangePercent;
 
     return {
       type: "market",
@@ -236,7 +240,9 @@ export async function loadLiveContent(data: z.infer<typeof liveContentInput>): P
       name: "Ibovespa",
       value,
       change,
-      changePercent: previous === 0 ? 0 : (change / previous) * 100,
+      changePercent: typeof dailyPercent === "number" && Number.isFinite(dailyPercent)
+        ? dailyPercent
+        : (change / previous) * 100,
       currency: "BRL",
       observedAt: new Date((meta?.regularMarketTime ?? Date.now() / 1000) * 1000).toISOString(),
       delayed: true,
