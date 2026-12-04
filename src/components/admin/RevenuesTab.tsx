@@ -129,6 +129,18 @@ export function RevenuesTab({ year }: { year: string }) {
     onError: () => toast.error("Não foi possível remover."),
   });
 
+  const stopRenewal = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("revenues").update({ recurring: false }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Cliente marcado como não renovado.");
+      qc.invalidateQueries({ queryKey: ["revenues"] });
+    },
+    onError: () => toast.error("Não foi possível atualizar."),
+  });
+
   const pickMedia = (f: Form, id: string): Form => {
     if (id === NONE) return { ...f, media_id: id };
     const last = revenues.find((r) => r.media_id === id);
@@ -179,6 +191,10 @@ export function RevenuesTab({ year }: { year: string }) {
                     {r.daysLeft < 0 ? `Venceu há ${-r.daysLeft} dia(s)` : r.daysLeft === 0 ? "Vence hoje" : `Vence em ${r.daysLeft} dia(s)`} · {fmt(r.dueDate)} · último {brl(r.last.amount)}
                   </div>
                 </div>
+                <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" disabled={stopRenewal.isPending} onClick={() => {
+                  if (confirm(`Confirmar que ${r.last.client_name} não vai renovar? O lembrete deixará de aparecer.`)) stopRenewal.mutate(r.last.id);
+                }}>Não vai renovar</Button>
                 <Button size="sm" onClick={() => setForm({
                   ...emptyForm(),
                   media_id: r.last.media_id ?? NONE,
@@ -187,6 +203,7 @@ export function RevenuesTab({ year }: { year: string }) {
                   amount: String(r.last.amount),
                   payment_method: r.last.payment_method,
                 })}>Registrar pagamento</Button>
+                </div>
               </li>
             ))}
           </ul>
