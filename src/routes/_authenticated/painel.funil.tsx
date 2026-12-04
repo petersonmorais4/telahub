@@ -6,7 +6,8 @@ import { toast } from "sonner";
 
 import { AdminShell } from "@/components/admin/AdminShell";
 import { supabase } from "@/integrations/supabase/client";
-import { canUseSales, fetchMyRoles } from "@/lib/my-role";
+import { canUseSales, fetchMyRoles, useMyRoles } from "@/lib/my-role";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -300,6 +301,7 @@ function FunnelPage() {
                 setForm({ ...openLead, monthly_value: openLead.monthly_value ? String(openLead.monthly_value) : "" });
                 setOpenLeadId(null);
               }}
+              onDeleted={() => { setOpenLeadId(null); refresh(); }}
             />
           )}
         </SheetContent>
@@ -321,8 +323,17 @@ function Field({ label, className, children }: { label: string; className?: stri
   return <div className={`space-y-1.5 ${className ?? ""}`}><Label>{label}</Label>{children}</div>;
 }
 
-function LeadDetail({ lead, userName, onEdit }: { lead: Lead; userName: (id: string | null) => string; onEdit: () => void }) {
+function LeadDetail({ lead, userName, onEdit, onDeleted }: { lead: Lead; userName: (id: string | null) => string; onEdit: () => void; onDeleted: () => void }) {
   const qc = useQueryClient();
+  const isAdmin = (useMyRoles().data ?? []).includes("admin");
+  const delMut = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("sales_leads").delete().eq("id", lead.id);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Lead excluído."); onDeleted(); },
+    onError: (e: Error) => toast.error(e.message),
+  });
   const [kind, setKind] = useState("nota");
   const [body, setBody] = useState("");
   const [when, setWhen] = useState(() => new Date().toISOString().slice(0, 16));
@@ -363,7 +374,26 @@ function LeadDetail({ lead, userName, onEdit }: { lead: Lead; userName: (id: str
         ))}
       </dl>
       {lead.notes && <p className="whitespace-pre-wrap rounded-md bg-muted p-3 text-sm">{lead.notes}</p>}
-      <Button variant="outline" onClick={onEdit}>Editar lead</Button>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={onEdit}>Editar lead</Button>
+        {isAdmin && (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive" disabled={delMut.isPending}>Excluir lead</Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Excluir {lead.business_name}?</AlertDialogTitle>
+                <AlertDialogDescription>O lead e todo o histórico de atividades serão apagados. Isso não pode ser desfeito.</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={() => delMut.mutate()}>Excluir</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
+      </div>
 
       <div className="space-y-2 rounded-lg border border-border p-3">
         <p className="text-sm font-semibold">Registrar atividade</p>
