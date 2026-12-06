@@ -6,7 +6,7 @@ interface PlaylistRow {
   name: string;
   loop: boolean;
   created_at: string;
-  playlist_items: { position: number; media: { title: string } | null }[];
+  playlist_items: { id: string; media_id: string; position: number; media: { title: string } | null }[];
 }
 
 const toPlaylistJson = (p: PlaylistRow) => ({
@@ -17,7 +17,7 @@ const toPlaylistJson = (p: PlaylistRow) => ({
   items: (p.playlist_items ?? [])
     .slice()
     .sort((a, b) => a.position - b.position)
-    .map((item) => item.media?.title ?? null),
+    .map((item) => ({ id: item.id, mediaId: item.media_id, position: item.position, title: item.media?.title ?? null })),
 });
 
 export default defineTool({
@@ -31,8 +31,8 @@ export default defineTool({
     const supabase = supabaseForUser(ctx);
     const { data, error } = await supabase
       .from("playlists")
-      .select("id, name, loop, created_at, playlist_items(position, media(title))")
-      .order("created_at");
+      .select("id, name, loop, created_at, playlist_items(id, media_id, position, media(title))")
+      .order("created_at").limit(200);
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
     const rows = (data ?? []) as unknown as PlaylistRow[];
     return {

@@ -19,6 +19,7 @@ const toScreenJson = (s: ScreenRow) => ({
   location: s.location,
   status: s.status,
   lastSeen: s.last_seen,
+  playlistId: s.playlist_id,
   playlistName: s.playlists?.name ?? null,
 });
 
@@ -34,7 +35,7 @@ export default defineTool({
     const { data, error } = await supabase
       .from("screens")
       .select("id, code, name, location, status, last_seen, playlist_id, playlists(name)")
-      .order("created_at");
+      .order("created_at").limit(200);
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
     const rows = (data ?? []) as unknown as ScreenRow[];
     return {

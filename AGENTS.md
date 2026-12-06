@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 - The app exposes an MCP server (`/mcp`, Supabase OAuth, name `telahub`); tools live in `src/lib/mcp/tools/` (one `defineTool` per file) and are registered in `src/lib/mcp/index.ts` — never hand-edit the generated `src/routes/mcp.ts` or `.well-known` routes.
+- MCP management tools use caller-scoped clients and fresh database permission checks; writes require explicit confirmation and financial inserts reuse supplied UUIDs, preventing privilege bypass and duplicate retries without background polling.
 - The Android TV APK is a Capacitor shell built only in CI (`.github/workflows/build-apk.yml` + `scripts/patch-android.mjs`); `android/` is generated per build and never committed, because the APK just loads the published `/app` route.
 - The published APK (release `apk-latest`) is built only by the manual workflow dispatch, signed with `signing/telahub-debug.keystore.b64`; never replace or delete that keystore, or installed devices can no longer update. Pushes never touch the release; `release/telahub-2026-10-26.apk` is just a backup. `/apk` only redirects to the public `apk-latest` release download.
 - Live weather and market queries share `src/lib/live-query-policy.ts`; ignore WebView offline/hidden signals and retry missing data promptly because TV connectivity events can be inaccurate.

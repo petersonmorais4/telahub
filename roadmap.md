@@ -1,5 +1,9 @@
 # Roadmap
 
+- [ ] Ampliar conexão protegida com Muse para clientes, funil, finanças e gestão de mídia.
+- [ ] Validar permissões, confirmação de alterações e consentimento da conexão.
+- [ ] Conectar no Muse: depende de aprovação do conector na conta do solicitante e republicação.
+
 - [x] Aplicar e validar carrossel de três fotos nas apresentações para anunciantes e parceiros.
 
 - [x] Medir créditos, consultas, índices, armazenamento e tarefas agendadas; otimizar gargalos comprovados sem alterar exibições.
