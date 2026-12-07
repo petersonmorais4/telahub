@@ -4,7 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Download, MoreVertical, Clapperboard, Newspaper, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Folder, Download, MoreVertical, Clapperboard, Newspaper, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { AdminShell } from "@/components/admin/AdminShell";
 import { MediaPreview } from "@/components/admin/MediaPreview";
@@ -22,6 +22,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
+import { groupIntoFolders } from "@/lib/media-folders";
 import { MEDIA_BUCKET, type MediaRow, type MediaType, type SettingsRow } from "@/lib/signage";
 
 export const Route = createFileRoute("/_authenticated/painel/anuncios")({
@@ -60,16 +61,21 @@ function AnunciosPage() {
   const [clientName, setClientName] = useState("");
   const [clientEmail, setClientEmail] = useState("");
   const [sendReport, setSendReport] = useState(true);
+  const [openFolder, setOpenFolder] = useState<string | null>(null);
   const { data, isLoading } = useQuery({
     queryKey: ["anuncios"],
     queryFn: async () => {
-      const [media, settings] = await Promise.all([
+      const [media, settings, contacts] = await Promise.all([
         supabase.from("media").select("*").in("type", ["image", "video"]).order("created_at", { ascending: false }),
         supabase.from("app_settings").select("*").eq("id", 1).maybeSingle(),
+        supabase.from("media_contacts").select("media_id, client_name"),
       ]);
+      const clientNames: Record<string, string | null> = {};
+      for (const c of contacts.data ?? []) clientNames[c.media_id] = c.client_name;
       return {
         media: (media.data ?? []) as MediaRow[],
         settings: (settings.data ?? null) as SettingsRow | null,
+        clientNames,
       };
     },
   });
@@ -394,8 +400,10 @@ function AnunciosPage() {
     >
       {isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {(data?.media ?? []).map((media) => (
+      {(() => {
+        const folders = groupIntoFolders(data?.media ?? [], data?.clientNames ?? {});
+        const current = folders.find((f) => f.key === openFolder && f.items.length > 1);
+        const renderCard = (media: MediaRow) => (
           <article key={media.id} className="panel overflow-hidden">
             <MediaPreview media={media} className="h-44 w-full" controls={media.type === "video"} />
             <div className="p-4">
@@ -445,9 +453,54 @@ function AnunciosPage() {
                 />
               </div>
             </div>
-          </article>
-        ))}
-      </div>
+          </article>);
+        if (current) {
+          return (
+            <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                <Button variant="outline" size="sm" onClick={() => setOpenFolder(null)}>
+                  <ArrowLeft className="mr-2 h-4 w-4" /> Voltar
+                </Button>
+                <h2 className="truncate text-lg font-medium">{current.name}</h2>
+                <span className="text-sm text-muted-foreground">{current.items.length} artes</span>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{current.items.map(renderCard)}</div>
+            </div>
+          );
+        }
+        return (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {folders.map((folder) => {
+              const first = folder.items[0];
+              if (!first) return null;
+              if (folder.items.length === 1) return renderCard(first);
+              const live = folder.items.filter((m) => m.active).length;
+              return (
+                <button
+                  key={folder.key}
+                  type="button"
+                  onClick={() => setOpenFolder(folder.key)}
+                  className="panel overflow-hidden text-left transition hover:ring-2 hover:ring-primary/40"
+                >
+                  <div className="grid h-44 w-full grid-cols-2 gap-px bg-border">
+                    {folder.items.slice(0, 2).map((m) => (
+                      <MediaPreview key={m.id} media={m} className="h-44 w-full" />
+                    ))}
+                  </div>
+                  <div className="p-4">
+                    <div className="flex items-center gap-2">
+                      <Folder className="h-4 w-4 shrink-0 text-primary" />
+                      <h2 className="truncate font-medium">{folder.name}</h2>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">Pasta · {folder.items.length} artes</p>
+                    <p className="mt-4 text-sm text-muted-foreground">{live} de {folder.items.length} no ar</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        );
+      })()}
 
       {!isLoading && (data?.media.length ?? 0) === 0 ? (
         <p className="text-sm text-muted-foreground">
