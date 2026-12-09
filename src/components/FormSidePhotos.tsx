@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import nutrifit from "@/assets/locais/nutrifit-lounge-jundiai.jpg.asset.json";
+import startlava from "@/assets/locais/start-lava-varzea.jpg.asset.json";
 import fazendinha from "@/assets/locais/fazendinha-do-leo-jose-valter.jpg.asset.json";
 
 const photos = [
-  { src: nutrifit.url, name: "Nutrifit Lounge", address: "Av. Nove de Julho, 3600 · Jundiaí" },
+  { src: startlava.url, name: "Start Lava", address: "Av. 21 de Março, 72 · Várzea Paulista" },
   { src: fazendinha.url, name: "Fazendinha do Léo", address: "Rua José Valter Pacheco, 761 · Campo Limpo Paulista" },
 ] as const;
 
