@@ -6,7 +6,7 @@ export function folderKey(title: string, clientName?: string | null): string {
     .toLowerCase()
     .replace(/\b(vertical|horizontal|video|v[ií]deo)\b/g, " ")
     .replace(/[^a-z0-9&]+/g, " ")
-    .replace(/(\s\d+)+\s*$/, " ")
+    .replace(/(\s*\d+)+\s*$/, " ")
     .trim();
   return base || title.toLowerCase();
 }
@@ -23,7 +23,7 @@ export function groupIntoFolders<T extends { id: string; title: string }>(
     const key = folderKey(item.title, client);
     let folder = map.get(key);
     if (!folder) {
-      const name = client?.trim() || item.title.replace(/\s+(vertical|horizontal)\s*$/i, "").replace(/\s+\d+\s*$/, "").trim();
+      const name = client?.trim() || item.title.replace(/\s+(vertical|horizontal)\s*$/i, "").replace(/\s*\d+\s*$/, "").trim();
       folder = { key, name: name || item.title, items: [] };
       map.set(key, folder);
     }
