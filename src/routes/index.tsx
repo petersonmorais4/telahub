@@ -24,6 +24,7 @@ import localFazendinhaCentro from "@/assets/locais/fazendinha-do-leo-centro.jpg.
 import localJBR from "@/assets/locais/restaurante-jbr-campo-limpo.jpg.asset.json";
 import localAgroPeska from "@/assets/locais/agro-peska-tamakalu-varzea.jpg.asset.json";
 import localECPilates from "@/assets/locais/ec-pilates-varzea.jpg.asset.json";
+import localStartLava from "@/assets/locais/start-lava-varzea-recepcao.jpg.asset.json";
 import mercadoTv from "@/assets/home-gallery/mercado-new.png.asset.json";
 
 const places = [
@@ -38,6 +39,7 @@ const places = [
   { alt: "Tela TelaHUB no Nutrifit Lounge, Av. Nove de Julho, Jundiaí", img: localNutrifit.url },
   { alt: "Tela TelaHUB na Agro Peska Tamakalu, Várzea Paulista", img: localAgroPeska.url },
   { alt: "Tela TelaHUB no EC Pilates, Várzea Paulista", img: localECPilates.url },
+  { alt: "Tela TelaHUB na Start Lava, Avenida Vinte e Um de Março, Várzea Paulista", img: localStartLava.url },
 ];
 
 export const Route = createFileRoute("/")({
