@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Aprimorar pastas automáticas por empresa: 8 testes passaram e os 69 anúncios foram conferidos sem perdas; painel não conferido visualmente por falta de sessão válida.
+
 - [x] Ampliar conexão protegida com Muse para clientes, funil, finanças e gestão de mídia (19 ferramentas).
 - [x] Validar permissões, confirmação de alterações e consentimento da conexão (17 testes; aprovação/recusa real com origem publicada simulada e leitura pelo MCP).
 - [ ] Conferir leitura do lead no painel e retorno já autorizado: bloqueado por sessão inválida no painel local e retorno do provedor não concluído; conexão no Muse ainda precisa de teste na conta real.

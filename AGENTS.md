@@ -26,3 +26,4 @@
 - The "movies" media type scrapes Moviecom Jundiaí Maxi (cookie praca=JU2) server-side with a 30-min in-memory cache, because the site renders the cinema per cookie and has no API.
 - Movie slides use a named size container to show a 2×2 grid with uncropped posters in portrait and a single row in landscape, because rotated players must follow their actual content area rather than device orientation.
 - Market quotes request a one-session chart and prefer the provider's daily percentage, falling back to the previous session's close, because multi-day chartPreviousClose yields an accumulated change instead of the day's change.
+- Ad folders use title-based brand normalization and explicit aliases in media-folders.ts, never a shared person's contact alone, to keep unrelated businesses separate without database writes.
