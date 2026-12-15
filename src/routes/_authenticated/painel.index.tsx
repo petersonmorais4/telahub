@@ -5,7 +5,7 @@ import { MonitorPlay, Images, ListOrdered, Radio, Percent } from "lucide-react";
 
 import { AdminShell } from "@/components/admin/AdminShell";
 import { supabase } from "@/integrations/supabase/client";
-import { isExhibitionScreen } from "@/lib/internal-screens";
+import { filterSampleScreens, isExhibitionScreen } from "@/lib/internal-screens";
 import {
   formatDateTime,
   isOnline,
@@ -40,6 +40,7 @@ interface LogRow {
 function Dashboard() {
   const { data, isLoading } = useQuery({
     queryKey: ["dashboard"],
+    select: (result) => ({ ...result, screens: filterSampleScreens(result.screens) }),
     refetchInterval: 120_000,
     refetchOnWindowFocus: true,
     queryFn: async () => {

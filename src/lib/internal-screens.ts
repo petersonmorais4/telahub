@@ -11,3 +11,6 @@ export const isSampleScreen = (screen: { id?: string; code?: string; name?: stri
 
 export const isExhibitionScreen = (screen: { id?: string; code?: string; name?: string | null }) =>
   !isSampleScreen(screen) && !/teste/i.test(screen.name ?? "");
+
+export const filterSampleScreens = <T extends { id?: string; code?: string; name?: string | null }>(screens: T[]): T[] =>
+  screens.filter((screen) => !isSampleScreen(screen));

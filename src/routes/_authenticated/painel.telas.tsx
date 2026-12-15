@@ -31,6 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
+import { filterSampleScreens } from "@/lib/internal-screens";
 import { formatDateTime, isOnline, randomCode, type PlaylistRow, type ScreenRow } from "@/lib/signage";
 
 export const Route = createFileRoute("/_authenticated/painel/telas")({
@@ -77,6 +78,7 @@ function TelasPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ["telas"],
+    select: (result) => ({ ...result, screens: filterSampleScreens(result.screens) }),
     queryFn: async () => {
       const [screens, playlists, contacts] = await Promise.all([
         supabase.from("screens").select("*").order("created_at", { ascending: false }),
