@@ -20,6 +20,13 @@ test("all points never includes a point whose name contains Teste", () => {
   assert.deepEqual(filterReportScreens(logs, null).map((log) => log.screen_id), ["studio", "pilates", "barbearia"]);
   assert.deepEqual(filterReportScreens(logs, ["teste"]), []);
 });
+test("sample exhibitions are excluded from totals and PDF rows, including explicit selection", () => {
+  const sampleId = "0dabf59c-e83a-43fa-a53b-c57aca56eb95";
+  const rows = [...logs, { screen_id: sampleId, screens: { name: "Tela de exibição Site" } }];
+  assert.deepEqual(filterReportScreens(rows, null).map((row) => row.screen_id), ["studio", "pilates", "barbearia"]);
+  assert.deepEqual(filterReportScreens(rows, [sampleId]), []);
+  assert.deepEqual(filterReportScreens([{ screen_id: sampleId, screens: { name: "Renomeada" } }], null), []);
+});
 test("report totals and PDF rows only receive exhibitions during opening hours", () => {
   const hours = emptyBusinessHours();
   hours[1] = [{ start: "09:00", end: "12:00" }, { start: "14:00", end: "18:00" }];

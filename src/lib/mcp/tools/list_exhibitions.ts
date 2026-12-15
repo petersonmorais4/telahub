@@ -1,6 +1,7 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { supabaseForUser } from "../supabase";
+import { isExhibitionScreen } from "../../internal-screens";
 
 interface LogRow {
   id: string;
@@ -29,11 +30,16 @@ export default defineTool({
     if (!ctx.isAuthenticated()) return { content: [{ type: "text", text: "Não autenticado." }], isError: true };
     const limit = typeof args.limit === "number" ? args.limit : 50;
     const supabase = supabaseForUser(ctx);
-    const { data, error } = await supabase
+    const screens = await supabase.from("screens").select("id, name, code");
+    if (screens.error) return { content: [{ type: "text", text: screens.error.message }], isError: true };
+    const excludedIds = (screens.data ?? []).filter((screen) => !isExhibitionScreen(screen)).map((screen) => screen.id);
+    let query = supabase
       .from("play_logs")
       .select("id, played_at, media(title), screens(name, code)")
       .order("played_at", { ascending: false })
       .limit(limit);
+    if (excludedIds.length) query = query.not("screen_id", "in", `(${excludedIds.join(",")})`);
+    const { data, error } = await query;
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
     const rows = (data ?? []) as unknown as LogRow[];
     return {

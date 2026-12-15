@@ -4,6 +4,7 @@ import { previousWeekRange, reportHtml, summarize, EMAIL_LOGO_URL, type ScreenIn
 import { brandedHtml } from "@/lib/email-brand";
 import { reportPdf } from "@/lib/client-report-pdf";
 import { isWithinBusinessHours } from "@/lib/business-hours";
+import { isExhibitionScreen } from "@/lib/internal-screens";
 
 const ADMIN_TO = "petersonmorais4@gmail.com";
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/google_mail/gmail/v1";
@@ -91,10 +92,10 @@ export const Route = createFileRoute("/api/public/jobs/client-exhibition-report"
 
         const screens = new Map<string, ScreenInfo>();
         const screenHours = new Map((screensRes.data ?? []).map((s) => [s.id, s.business_hours]));
-        // Test screens never appear in client reports.
+        // Test and sample screens never appear in client reports.
         const testScreenIds = new Set<string>();
         for (const s of screensRes.data ?? []) {
-          if (/teste/i.test(s.name)) testScreenIds.add(s.id);
+          if (!isExhibitionScreen(s)) testScreenIds.add(s.id);
           else screens.set(s.id, { name: s.name, location: s.location });
         }
 

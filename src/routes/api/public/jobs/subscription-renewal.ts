@@ -1,3 +1,4 @@
+import { isExhibitionScreen } from "@/lib/internal-screens";
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 import { reportHtml, summarize, EMAIL_LOGO_URL, type ScreenInfo } from "@/lib/client-report";
@@ -78,7 +79,7 @@ export const Route = createFileRoute("/api/public/jobs/subscription-renewal")({
         const screens = new Map<string, ScreenInfo>();
         const hours = new Map<string, unknown>();
         for (const s of screensRes.data ?? []) {
-          if (/teste/i.test(s.name)) continue;
+          if (!isExhibitionScreen(s)) continue;
           screens.set(s.id, { name: s.name, location: s.location });
           hours.set(s.id, s.business_hours);
         }

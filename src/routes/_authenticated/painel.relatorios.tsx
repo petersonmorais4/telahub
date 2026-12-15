@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatScreenAddress } from "@/lib/address";
 import { filterReportScreens } from "@/lib/report-screen-filter";
+import { isExhibitionScreen } from "@/lib/internal-screens";
 import {
   Select,
   SelectContent,
@@ -172,7 +173,7 @@ function RelatoriosPage() {
     },
   });
 
-  const screens = (data?.screens ?? []).filter((screen) => !/teste/i.test(screen.name));
+  const screens = (data?.screens ?? []).filter(isExhibitionScreen);
   const logs = useMemo(() => filterReportScreens(data?.logs ?? [], selectedScreenIds), [data?.logs, selectedScreenIds]);
   const screenLabel = selectedScreenIds === null ? "Todos os pontos"
     : selectedScreenIds.length === 0 ? "Nenhum ponto selecionado"

@@ -27,3 +27,4 @@
 - Movie slides use a named size container to show a 2×2 grid with uncropped posters in portrait and a single row in landscape, because rotated players must follow their actual content area rather than device orientation.
 - Market quotes request a one-session chart and prefer the provider's daily percentage, falling back to the previous session's close, because multi-day chartPreviousClose yields an accumulated change instead of the day's change.
 - Ad folders use title-based brand normalization and explicit aliases in media-folders.ts, never a shared person's contact alone, to keep unrelated businesses separate without database writes.
+- Exhibition readers share isExhibitionScreen; the site sample is identified by stable screen identity and never counted, while isSampleScreen skips its player logs without interrupting playback.

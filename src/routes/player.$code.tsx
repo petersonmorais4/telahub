@@ -6,6 +6,7 @@ import telahubLogo from "@/assets/telahub-logo-oficial.png.asset.json";
 import { DynamicMedia } from "@/components/DynamicMedia";
 import { LiveInfoFooter } from "@/components/LiveInfoFooter";
 import { supabase } from "@/integrations/supabase/client";
+import { isSampleScreen } from "@/lib/internal-screens";
 import {
   buildPlaylistQueue,
   getSignedUrl,
@@ -424,11 +425,12 @@ function PlayerPage() {
   // Registra somente quando a imagem carregou ou o vídeo começou a tocar.
   // Falhas ficam na fila e continuam sendo reenviadas mesmo após a troca do anúncio.
   const recordPresentedMedia = useCallback((mediaId: string) => {
-    const screenId = data?.screen?.id;
-    if (!screenId) return;
+    const screen = data?.screen;
+    if (!screen || isSampleScreen(screen)) return;
+    const screenId = screen.id;
     pendingPlayLogsRef.current.push({ screenId, mediaId });
     void flushPlayLogs();
-  }, [data?.screen?.id, flushPlayLogs]);
+  }, [data?.screen, flushPlayLogs]);
 
   useEffect(() => () => {
     if (logRetryRef.current) clearTimeout(logRetryRef.current);

@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Excluir a tela de amostra Site dos números e relatórios de exibição, mantendo a reprodução (8 testes passaram; compilação OK).
+- [ ] Conferir a exclusão visualmente no painel: a sessão fornecida foi recusada como inválida.
+
 - [x] Aprimorar pastas automáticas por empresa: 8 testes passaram e os 69 anúncios foram conferidos sem perdas; painel não conferido visualmente por falta de sessão válida.
 
 - [x] Ampliar conexão protegida com Muse para clientes, funil, finanças e gestão de mídia (19 ferramentas).

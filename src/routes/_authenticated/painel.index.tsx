@@ -5,6 +5,7 @@ import { MonitorPlay, Images, ListOrdered, Radio, Percent } from "lucide-react";
 
 import { AdminShell } from "@/components/admin/AdminShell";
 import { supabase } from "@/integrations/supabase/client";
+import { isExhibitionScreen } from "@/lib/internal-screens";
 import {
   formatDateTime,
   isOnline,
@@ -42,15 +43,17 @@ function Dashboard() {
     refetchInterval: 120_000,
     refetchOnWindowFocus: true,
     queryFn: async () => {
-      const [screens, media, playlists, logs] = await Promise.all([
-        supabase.from("screens").select("*"),
+      const screens = await supabase.from("screens").select("*");
+      if (screens.error) throw screens.error;
+      const excludedIds = (screens.data ?? []).filter((screen) => !isExhibitionScreen(screen)).map((screen) => screen.id);
+      let logsQuery = supabase.from("play_logs")
+        .select("id, played_at, media(title), screens(name)")
+        .order("played_at", { ascending: false }).limit(15);
+      if (excludedIds.length) logsQuery = logsQuery.not("screen_id", "in", `(${excludedIds.join(",")})`);
+      const [media, playlists, logs] = await Promise.all([
         supabase.from("media").select("*"),
         supabase.from("playlists").select("*"),
-        supabase
-          .from("play_logs")
-          .select("id, played_at, media(title), screens(name)")
-          .order("played_at", { ascending: false })
-          .limit(15),
+        logsQuery,
       ]);
       return {
         screens: (screens.data ?? []) as ScreenRow[],
