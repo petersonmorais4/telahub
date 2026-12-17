@@ -7,6 +7,7 @@ import { DynamicMedia } from "@/components/DynamicMedia";
 import { LiveInfoFooter } from "@/components/LiveInfoFooter";
 import { supabase } from "@/integrations/supabase/client";
 import { isSampleScreen } from "@/lib/internal-screens";
+import { screenHasAudio } from "@/lib/screen-audio";
 import {
   buildPlaylistQueue,
   getSignedUrl,
@@ -478,6 +479,7 @@ function PlayerPage() {
     setPreviousPlayKey(null);
   }
 
+  const audio = screenHasAudio(data?.screen);
   const manualRotation = data?.screen?.rotation;
   const degrees =
     manualRotation ?? (data?.screen?.orientation === "vertical" && viewportLandscape ? 90 : 0);
@@ -522,6 +524,7 @@ function PlayerPage() {
             animation={currentItem.media.type === "video" ? "" : animation}
             advance={advance}
             fill={data?.screen?.orientation === "vertical" || sideways}
+            audio={audio}
             onPresented={recordPresentedMedia}
             onReady={() => setReadyKey(currentPlayKey)}
           />
@@ -742,12 +745,14 @@ const TRANSPARENT_POSTER =
 function PlayerVideo({
   url,
   fill,
+  audio,
   active,
   onPlaying,
   onEnded,
 }: {
   url: string;
   fill: boolean;
+  audio: boolean;
   active: boolean;
   onPlaying: () => void;
   onEnded: () => void;
@@ -797,8 +802,24 @@ function PlayerVideo({
         /* ignore */
       }
     }
+    const setMuted = (muted: boolean) => {
+      v.muted = muted;
+      if (muted) v.setAttribute("muted", "");
+      else v.removeAttribute("muted");
+    };
+    // Som só nas telas que o ligam; as demais seguem sempre no mudo
+    setMuted(!audio);
     const p = v.play();
-    if (p) p.catch(() => setTimeout(finish, 1000));
+    if (p)
+      p.catch(() => {
+        if (v.muted) {
+          setTimeout(finish, 1000);
+          return;
+        }
+        // O aparelho barrou o som automático: exibe sem som em vez de travar a grade
+        setMuted(true);
+        v.play().catch(() => setTimeout(finish, 1000));
+      });
     if (!v.paused && v.readyState >= 3) playing();
     return () => {
       if (stall) clearTimeout(stall);
@@ -807,6 +828,7 @@ function PlayerVideo({
       v.removeEventListener("ended", finish);
       v.removeEventListener("error", finish);
       v.removeEventListener("waiting", waiting);
+      setMuted(true);
       if (v.parentNode === host) host.removeChild(v);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -853,8 +875,10 @@ function MediaElement({
   onPresented,
   onReady,
   fill = false,
+  audio = false,
 }: {
   fill?: boolean;
+  audio?: boolean;
   item: PlayableItem;
   url: string;
   animation: string;
@@ -898,7 +922,7 @@ function MediaElement({
         />
       )}
       {isVideo ? (
-        <PlayerVideo url={url} fill={fill} active={!!onPresented} onPlaying={() => { reportPresented(); onReady?.(); }} onEnded={advance} />
+        <PlayerVideo url={url} fill={fill} audio={audio} active={!!onPresented} onPlaying={() => { reportPresented(); onReady?.(); }} onEnded={advance} />
       ) : (
         <img
           src={url}

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Copy, ExternalLink, MapPin, MoreVertical, Pencil, Plus, RotateCw, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, MapPin, MoreVertical, Pencil, Plus, RotateCw, Trash2, Volume2, VolumeX } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { AddressFields } from "@/components/admin/AddressFields";
@@ -406,6 +406,21 @@ function TelasPage() {
                       {[0, 90, 180, 270].map((deg) => (
                         <DropdownMenuRadioItem key={deg} value={String(deg)}>{deg}°</DropdownMenuRadioItem>
                       ))}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>
+                    {screen.audio_enabled ? <Volume2 className="mr-2 h-4 w-4" /> : <VolumeX className="mr-2 h-4 w-4" />}
+                    Som dos vídeos: {screen.audio_enabled ? "Ligado" : "Desligado"}
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    <DropdownMenuRadioGroup
+                      value={screen.audio_enabled ? "on" : "off"}
+                      onValueChange={(value) => updateScreen.mutate({ id: screen.id, values: { audio_enabled: value === "on" } })}
+                    >
+                      <DropdownMenuRadioItem value="off">Desligado</DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="on">Ligado</DropdownMenuRadioItem>
                     </DropdownMenuRadioGroup>
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>

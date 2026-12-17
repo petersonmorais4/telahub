@@ -14,7 +14,7 @@ export interface MediaRow {
   start_date: string | null;
   end_date: string | null;
   created_at: string;
-  content_config: Json;
+  content_config: NonNullable<Json>;
 }
 
 export function isDynamicMedia(media: Pick<MediaRow, "type">): boolean {
@@ -36,6 +36,7 @@ export interface PlaylistItemRow {
 }
 
 export interface ScreenRow {
+  audio_enabled?: boolean;
   business_hours?: Json | null;
   orientation?: string;
   rotation?: number | null;
