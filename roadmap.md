@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Restringir relatórios automáticos a campanhas ativas com exibições válidas, inclusive os anexados à renovação (16 testes passaram; compilação OK; sem disparar e-mails reais).
+
 - [x] Ocultar a tela Site da lista de Telas e do Dashboard, incluindo totais e percentual online (9 testes passaram; compilação OK).
 
 - [x] Excluir a tela de amostra Site dos números e relatórios de exibição, mantendo a reprodução (8 testes passaram; compilação OK).

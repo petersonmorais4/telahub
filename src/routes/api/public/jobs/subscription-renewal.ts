@@ -6,6 +6,7 @@ import { brandedHtml } from "@/lib/email-brand";
 import { reportPdf } from "@/lib/client-report-pdf";
 import { isWithinBusinessHours } from "@/lib/business-hours";
 import { billingReminders } from "@/lib/billing";
+import { canSendExhibitionReport, isActiveReportCampaign, type ReportCampaign } from "@/lib/report-eligibility";
 
 const ADMIN_TO = "petersonmorais4@gmail.com";
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/google_mail/gmail/v1";
@@ -63,10 +64,11 @@ export const Route = createFileRoute("/api/public/jobs/subscription-renewal")({
         if (authFailure) return authFailure;
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const today = todaySP();
+        const dispatchTime = new Date();
 
         const [revRes, contactsRes, screensRes] = await Promise.all([
           supabaseAdmin.from("revenues").select("media_id, client_name, amount, payment_date, recurrence_days, recurring"),
-          supabaseAdmin.from("media_contacts").select("media_id, client_name, client_email, media(title, duration)"),
+          supabaseAdmin.from("media_contacts").select("media_id, client_name, client_email, media(title, duration, active, start_date, end_date)"),
           supabaseAdmin.from("screens").select("id, name, location, business_hours"),
         ]);
         for (const r of [revRes, contactsRes, screensRes]) if (r.error) return Response.json({ error: r.error.message }, { status: 500 });
@@ -89,7 +91,7 @@ export const Route = createFileRoute("/api/public/jobs/subscription-renewal")({
         const report: string[] = [];
         for (const d of due) {
           const contact = d.last.media_id ? contacts.get(d.last.media_id) : undefined;
-          const media = (contact?.media ?? null) as { title: string; duration: number } | null;
+          const media = (contact?.media ?? null) as ({ title: string; duration: number } & ReportCampaign) | null;
           const name = contact?.client_name || d.last.client_name;
 
           if (d.daysLeft === 0) {
@@ -107,6 +109,17 @@ export const Route = createFileRoute("/api/public/jobs/subscription-renewal")({
             report.push(`renovação: ${d.last.client_name} sem e-mail/anúncio cadastrado`);
             continue;
           }
+          const sendReminderOnly = async () => {
+            const err = await sendMail(contact.client_email!, `TelaHUB: seu pacote vence em 2 dias`, brandedHtml([
+              `Olá, ${name}!`, "", `Seu pacote vence em ${brDate(d.dueDate)}.`,
+              "Entre em contato para confirmar a renovação.", WHATSAPP,
+            ].join("\n")));
+            report.push(`renovação: ${d.last.client_name} ${err ? `(falha ${err})` : "(aviso enviado sem relatório)"}`);
+          };
+          if (!isActiveReportCampaign(media, dispatchTime)) {
+            await sendReminderOnly();
+            continue;
+          }
           const start = new Date(`${d.last.payment_date}T03:00:00Z`).toISOString();
           const end = new Date().toISOString();
           const logs: { screen_id: string | null; played_at: string }[] = [];
@@ -117,6 +130,10 @@ export const Route = createFileRoute("/api/public/jobs/subscription-renewal")({
             if (error) return Response.json({ error: error.message }, { status: 500 });
             logs.push(...(data ?? []).filter((l) => l.screen_id && screens.has(l.screen_id) && isWithinBusinessHours(hours.get(l.screen_id), l.played_at)));
             if (!data || data.length < 1000) break;
+          }
+          if (!canSendExhibitionReport(media, logs.length, dispatchTime)) {
+            await sendReminderOnly();
+            continue;
           }
           const label = `${brDate(d.last.payment_date)} a ${brDate(today)}`;
           const summary = summarize(logs, media.duration || 10, screens);

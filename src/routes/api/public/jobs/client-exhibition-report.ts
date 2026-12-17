@@ -5,6 +5,7 @@ import { brandedHtml } from "@/lib/email-brand";
 import { reportPdf } from "@/lib/client-report-pdf";
 import { isWithinBusinessHours } from "@/lib/business-hours";
 import { isExhibitionScreen } from "@/lib/internal-screens";
+import { canSendExhibitionReport, isActiveReportCampaign, type ReportCampaign } from "@/lib/report-eligibility";
 
 const ADMIN_TO = "petersonmorais4@gmail.com";
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/google_mail/gmail/v1";
@@ -78,11 +79,12 @@ export const Route = createFileRoute("/api/public/jobs/client-exhibition-report"
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const range = previousWeekRange();
+        const dispatchTime = new Date();
 
         const [contactsRes, screensRes] = await Promise.all([
           supabaseAdmin
             .from("media_contacts")
-            .select("media_id, client_name, client_email, send_report, media(title, duration)")
+            .select("media_id, client_name, client_email, send_report, media(title, duration, active, start_date, end_date)")
             .eq("send_report", true)
             .not("client_email", "is", null),
           supabaseAdmin.from("screens").select("id, name, location, business_hours"),
@@ -109,8 +111,8 @@ export const Route = createFileRoute("/api/public/jobs/client-exhibition-report"
 
         const report: string[] = [];
         for (const c of contactsRes.data ?? []) {
-          const media = c.media as { title: string; duration: number } | null;
-          if (!media || !c.client_email) continue;
+          const media = c.media as ({ title: string; duration: number } & ReportCampaign) | null;
+          if (!media || !c.client_email || !isActiveReportCampaign(media, dispatchTime)) continue;
           const logs: { screen_id: string | null; played_at: string }[] = [];
           for (let from = 0; ; from += 1000) {
             const { data, error } = await supabaseAdmin
@@ -125,6 +127,7 @@ export const Route = createFileRoute("/api/public/jobs/client-exhibition-report"
             logs.push(...(data ?? []).filter((l) => l.screen_id !== null && screens.has(l.screen_id) && !testScreenIds.has(l.screen_id) && isWithinBusinessHours(screenHours.get(l.screen_id), l.played_at)));
             if (!data || data.length < 1000) break;
           }
+          if (!canSendExhibitionReport(media, logs.length, dispatchTime)) continue;
           const summary = summarize(logs, media.duration || 10, screens);
           const pdf = await reportPdf({
             clientName: c.client_name,
