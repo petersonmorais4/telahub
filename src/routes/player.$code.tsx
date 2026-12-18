@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import telahubLogo from "@/assets/telahub-logo-oficial.png.asset.json";
 import { DynamicMedia } from "@/components/DynamicMedia";
 import { LiveInfoFooter } from "@/components/LiveInfoFooter";
+import { PlayerRadio } from "@/components/PlayerRadio";
 import { supabase } from "@/integrations/supabase/client";
 import { isSampleScreen } from "@/lib/internal-screens";
 import { screenHasAudio } from "@/lib/screen-audio";
@@ -556,6 +557,7 @@ function PlayerPage() {
         )}
       </div>
       <LiveInfoFooter city={data ? settings?.weather_city?.trim() || "São Paulo" : null} />
+      <PlayerRadio settings={data?.screen} videoWithSound={audio && currentItem?.media.type === "video"} />
     </div>
   );
 }

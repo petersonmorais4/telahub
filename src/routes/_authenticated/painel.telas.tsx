@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Copy, ExternalLink, MapPin, MoreVertical, Pencil, Plus, RotateCw, Trash2, Volume2, VolumeX } from "lucide-react";
+import { Copy, ExternalLink, MapPin, MoreVertical, Pencil, Plus, Radio, RotateCw, Trash2, Volume2, VolumeX } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { AddressFields } from "@/components/admin/AddressFields";
@@ -14,6 +14,8 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { validRadioUrl } from "@/lib/screen-radio";
 import {
   Dialog,
   DialogContent,
@@ -67,6 +69,7 @@ function TelasPage() {
   const [address, setAddress] = useState<AddressForm>(emptyAddress());
   const [businessHours, setBusinessHours] = useState<BusinessHours | null>(null);
   const [deletingScreen, setDeletingScreen] = useState<ScreenRow | null>(null);
+  const [radio, setRadio] = useState<{ id: string; name: string; enabled: boolean; url: string; volume: number } | null>(null);
   const [editing, setEditing] = useState<{
     id: string;
     name: string;
@@ -190,6 +193,25 @@ function TelasPage() {
       toast.success("Tela removida");
       queryClient.invalidateQueries({ queryKey: ["telas"] });
     },
+  });
+
+  const saveRadio = useMutation({
+    mutationFn: async (form: NonNullable<typeof radio>) => {
+      const url = form.url.trim();
+      if ((url || form.enabled) && !validRadioUrl(url)) throw new Error("Informe um link HTTPS direto da transmissão, sem usuário ou senha.");
+      const { error } = await supabase.from("screens").update({
+        radio_enabled: form.enabled,
+        radio_stream_url: url || null,
+        radio_volume: form.volume,
+      }).eq("id", form.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Configuração da rádio salva");
+      setRadio(null);
+      void queryClient.invalidateQueries({ queryKey: ["telas"] });
+    },
+    onError: (error: Error) => toast.error("Não foi possível salvar a rádio", { description: error.message }),
   });
 
   function playerUrl(screenCode: string) {
@@ -425,6 +447,9 @@ function TelasPage() {
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => setRadio({ id: screen.id, name: screen.name, enabled: screen.radio_enabled === true, url: screen.radio_stream_url ?? "", volume: screen.radio_volume ?? 40 })}>
+                  <Radio className="mr-2 h-4 w-4" /> Rádio online: {screen.radio_enabled ? "Ligada" : "Desligada"}
+                </DropdownMenuItem>
                 <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeletingScreen(screen)}>
                   <Trash2 className="mr-2 h-4 w-4" /> Excluir
                 </DropdownMenuItem>
@@ -438,6 +463,34 @@ function TelasPage() {
           </p>
         ) : null}
       </div>
+      <Dialog open={radio !== null} onOpenChange={(value) => { if (!value) setRadio(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Rádio online — {radio?.name}</DialogTitle>
+            <DialogDescription>A rádio toca no aparelho e pausa durante vídeos com som ligado. O som dos anúncios é configurado separadamente.</DialogDescription>
+          </DialogHeader>
+          {radio && <div className="space-y-5">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="radio-enabled">Rádio ligada</Label>
+              <Switch id="radio-enabled" checked={radio.enabled} onCheckedChange={(enabled) => setRadio({ ...radio, enabled })} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="radio-url">Link direto da transmissão (HTTPS)</Label>
+              <Input id="radio-url" type="url" value={radio.url} onChange={(event) => setRadio({ ...radio, url: event.target.value })} />
+              <p className="text-xs text-muted-foreground">Use o endereço do áudio, não a página do site da rádio. A transmissão precisa ser compatível com o aparelho.</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="radio-volume">Volume da rádio: {radio.volume}%</Label>
+              <input id="radio-volume" aria-label="Volume da rádio" className="w-full accent-primary" type="range" min="0" max="100" value={radio.volume} onChange={(event) => setRadio({ ...radio, volume: Number(event.target.value) })} />
+            </div>
+            <p className="text-xs text-muted-foreground">No computador, o navegador pode exigir um clique para liberar o som. A rádio usa a internet do local.</p>
+          </div>}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRadio(null)}>Cancelar</Button>
+            <Button disabled={saveRadio.isPending} onClick={() => radio && saveRadio.mutate(radio)}>{saveRadio.isPending ? "Salvando…" : "Salvar rádio"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <AlertDialog open={Boolean(deletingScreen)} onOpenChange={(o) => { if (!o) setDeletingScreen(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>

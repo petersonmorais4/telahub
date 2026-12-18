@@ -29,3 +29,4 @@
 - Ad folders use title-based brand normalization and explicit aliases in media-folders.ts, never a shared person's contact alone, to keep unrelated businesses separate without database writes.
 - Exhibition readers share isExhibitionScreen; the site sample is identified by stable screen identity and never counted, while isSampleScreen skips its player logs without interrupting playback.
 - Panel screen lists and dashboard screen metrics use filterSampleScreens in query selectors so cached rows also exclude the sample without deleting it or hiding other screens.
+- Radio streams play directly on the device through PlayerRadio, never through a hosting proxy; independent screen settings and bounded retries avoid extra audio traffic through Cloud.

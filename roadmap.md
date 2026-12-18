@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Criar configuração de rádio por TV, desligada e sem estação por enquanto; cinco testes passaram e o navegador confirmou bloqueio/liberação, volume, pausa, retomada e reconexão com áudio simulado.
+- [ ] Conferir o formulário de rádio no painel autenticado: o painel não carregou com a sessão fornecida. Transmissão real depende de escolher uma rádio futuramente.
+
 - [x] Restringir relatórios automáticos a campanhas ativas com exibições válidas, inclusive os anexados à renovação (16 testes passaram; compilação OK; sem disparar e-mails reais).
 
 - [x] Ocultar a tela Site da lista de Telas e do Dashboard, incluindo totais e percentual online (9 testes passaram; compilação OK).

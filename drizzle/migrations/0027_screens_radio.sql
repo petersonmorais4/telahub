@@ -1,0 +1,3 @@
+ALTER TABLE public.screens ADD COLUMN radio_enabled boolean NOT NULL DEFAULT false, ADD COLUMN radio_stream_url text, ADD COLUMN radio_volume integer NOT NULL DEFAULT 40;
+ALTER TABLE public.screens ADD CONSTRAINT screens_radio_volume_range CHECK (radio_volume BETWEEN 0 AND 100);
+COMMENT ON COLUMN public.screens.radio_stream_url IS 'Direct HTTPS radio stream played by the device, never proxied through app hosting.';

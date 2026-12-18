@@ -36,6 +36,9 @@ export interface PlaylistItemRow {
 }
 
 export interface ScreenRow {
+  radio_enabled?: boolean;
+  radio_stream_url?: string | null;
+  radio_volume?: number;
   audio_enabled?: boolean;
   business_hours?: Json | null;
   orientation?: string;

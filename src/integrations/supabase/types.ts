@@ -657,6 +657,9 @@ export type Database = {
           neighborhood: string | null
           orientation: string
           playlist_id: string | null
+          radio_enabled: boolean
+          radio_stream_url: string | null
+          radio_volume: number
           rotation: number | null
           show_on_map: boolean
           state: string | null
@@ -682,6 +685,9 @@ export type Database = {
           neighborhood?: string | null
           orientation?: string
           playlist_id?: string | null
+          radio_enabled?: boolean
+          radio_stream_url?: string | null
+          radio_volume?: number
           rotation?: number | null
           show_on_map?: boolean
           state?: string | null
@@ -706,6 +712,9 @@ export type Database = {
           neighborhood?: string | null
           orientation?: string
           playlist_id?: string | null
+          radio_enabled?: boolean
+          radio_stream_url?: string | null
+          radio_volume?: number
           rotation?: number | null
           show_on_map?: boolean
           state?: string | null
