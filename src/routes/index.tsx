@@ -12,7 +12,6 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import startLavaWall from "@/assets/locais/start-lava-varzea.jpg.asset.json";
 import salonRecepcaoTv from "@/assets/home-gallery/salon-recepcao-tv.jpeg.asset.json";
-import barbeariaTv from "@/assets/home-gallery/barbearia-new.png.asset.json";
 import localStudioSA from "@/assets/locais/studio-sa-campo-limpo-recepcao.jpg.asset.json";
 import localBarbearia from "@/assets/locais/evandro-barbearia-campo-limpo.jpg.asset.json";
 import localStudioJundiai from "@/assets/locais/studio-sa-jundiai-recepcao.jpg.asset.json";
@@ -25,7 +24,6 @@ import localJBR from "@/assets/locais/restaurante-jbr-campo-limpo.jpg.asset.json
 import localAgroPeska from "@/assets/locais/agro-peska-tamakalu-varzea.jpg.asset.json";
 import localECPilates from "@/assets/locais/ec-pilates-varzea.jpg.asset.json";
 import localStartLava from "@/assets/locais/start-lava-varzea-recepcao.jpg.asset.json";
-import mercadoTv from "@/assets/home-gallery/mercado-new.png.asset.json";
 
 const places = [
   { alt: "Tela TelaHUB no Studio S&A, Campo Limpo Paulista", img: localStudioSA.url },
@@ -92,8 +90,6 @@ const showcaseImages = [
   { src: vidaPilates.url, alt: "Anúncio exibido em uma TV do Vida Pilates", position: "object-center" },
   { src: startLavaWall.url, alt: "Anúncio exibido em uma TV da Start Lava", position: "object-center" },
   { src: salonRecepcaoTv.url, alt: "Anúncio exibido em uma TV de salão de beleza", position: "object-center" },
-  { src: barbeariaTv.url, alt: "Anúncio exibido em uma TV de barbearia", position: "object-center" },
-  { src: mercadoTv.url, alt: "Anúncio exibido em uma TV de supermercado", position: "object-center" },
 ];
 
 function shuffled(n: number) {
