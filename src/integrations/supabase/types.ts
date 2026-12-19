@@ -162,6 +162,7 @@ export type Database = {
       media: {
         Row: {
           active: boolean
+          audio_enabled: boolean
           content_config: NonNullable<Json>
           created_at: string
           duration: number
@@ -175,6 +176,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active?: boolean
+          audio_enabled?: boolean
           content_config?: NonNullable<Json>
           created_at?: string
           duration?: number
@@ -187,6 +189,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          audio_enabled?: boolean
           content_config?: NonNullable<Json>
           created_at?: string
           duration?: number

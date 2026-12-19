@@ -11,6 +11,7 @@ export interface MediaRow {
   storage_path: string;
   duration: number;
   active: boolean;
+  audio_enabled?: boolean;
   start_date: string | null;
   end_date: string | null;
   created_at: string;

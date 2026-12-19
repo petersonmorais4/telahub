@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Adicionar controle individual de som dos anúncios em vídeo, preservando o controle por TV e a rádio; nove testes passaram e três cenários foram conferidos no reprodutor com mídia simulada.
+- [ ] Conferir o botão de som individual no painel autenticado: a conta do solicitante não pôde ser localizada para criar sessão; depende de login válido na prévia.
+
 - [x] Criar configuração de rádio por TV, desligada e sem estação por enquanto; cinco testes passaram e o navegador confirmou bloqueio/liberação, volume, pausa, retomada e reconexão com áudio simulado.
 - [ ] Conferir o formulário de rádio no painel autenticado: o painel não carregou com a sessão fornecida. Transmissão real depende de escolher uma rádio futuramente.
 

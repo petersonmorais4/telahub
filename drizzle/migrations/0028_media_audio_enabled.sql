@@ -1,0 +1,2 @@
+ALTER TABLE public.media ADD COLUMN audio_enabled boolean NOT NULL DEFAULT true;
+COMMENT ON COLUMN public.media.audio_enabled IS 'Permite silenciar individualmente o vídeo; som ainda depende da configuração da tela.';

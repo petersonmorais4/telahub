@@ -8,7 +8,7 @@ import { LiveInfoFooter } from "@/components/LiveInfoFooter";
 import { PlayerRadio } from "@/components/PlayerRadio";
 import { supabase } from "@/integrations/supabase/client";
 import { isSampleScreen } from "@/lib/internal-screens";
-import { screenHasAudio } from "@/lib/screen-audio";
+import { videoHasAudio } from "@/lib/screen-audio";
 import {
   buildPlaylistQueue,
   getSignedUrl,
@@ -480,7 +480,8 @@ function PlayerPage() {
     setPreviousPlayKey(null);
   }
 
-  const audio = screenHasAudio(data?.screen);
+  const playingMedia = data?.media.find((media) => media.id === currentItem?.media.id) ?? currentItem?.media;
+  const audio = videoHasAudio(data?.screen, playingMedia);
   const manualRotation = data?.screen?.rotation;
   const degrees =
     manualRotation ?? (data?.screen?.orientation === "vertical" && viewportLandscape ? 90 : 0);
@@ -557,7 +558,7 @@ function PlayerPage() {
         )}
       </div>
       <LiveInfoFooter city={data ? settings?.weather_city?.trim() || "São Paulo" : null} />
-      <PlayerRadio settings={data?.screen} videoWithSound={audio && currentItem?.media.type === "video"} />
+      <PlayerRadio settings={data?.screen} videoWithSound={audio} />
     </div>
   );
 }
@@ -835,6 +836,13 @@ function PlayerVideo({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url, active]);
+  useEffect(() => {
+    if (!active) return;
+    const v = getWarmVideo(url).el;
+    v.muted = !audio;
+    if (audio) v.removeAttribute("muted");
+    else v.setAttribute("muted", "");
+  }, [url, active, audio]);
   return <div ref={hostRef} className="absolute inset-0" />;
 }
 

@@ -452,6 +452,24 @@ function AnunciosPage() {
                   aria-label="Ativar anúncio"
                 />
               </div>
+              {media.type === "video" && (
+                <div className="mt-3 border-t border-border pt-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm text-muted-foreground">
+                      Som do vídeo: {media.audio_enabled !== false ? "Ligado" : "Desligado"}
+                    </span>
+                    <Switch
+                      checked={media.audio_enabled !== false}
+                      disabled={updateMedia.isPending}
+                      onCheckedChange={(checked) =>
+                        updateMedia.mutate({ id: media.id, values: { audio_enabled: checked } })
+                      }
+                      aria-label={`Som do vídeo ${media.title}`}
+                    />
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">Só toca com som nas TVs com som ligado.</p>
+                </div>
+              )}
             </div>
           </article>);
         if (current) {
