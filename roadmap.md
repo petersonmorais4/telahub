@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Declarar permissão de sobreposição apenas no APK v2; testes confirmam presença única e ausência na v1, sem assumir Home.
+- [ ] Gerar e instalar a v2 com sobreposição: depende de executar Build Android APK v2 no GitHub após sincronizar este código; permissão e boot precisam de teste na TV Box.
+
 - [x] Ajustar apenas a v2 para uma tentativa de abertura um minuto após o sinal de boot, cancelada ao abrir manualmente, sem assumir a tela inicial; receptor Java passou no teste de espera, sinal e cancelamento.
 - [ ] Gerar o APK v2 atualizado no GitHub e testar o boot na TV Box: depende da execução do workflow e do teste no aparelho; Android pode bloquear ou atrasar a abertura.
 
