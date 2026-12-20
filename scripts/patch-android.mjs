@@ -9,6 +9,8 @@ const MAIN = join(ROOT, "src/main");
 const RES = join(MAIN, "res");
 const ICON = "public/icons/telahub-512.png";
 const run = Number.parseInt(process.env.GITHUB_RUN_NUMBER ?? "1", 10) || 1;
+// "v2" adds the accidental-exit protection in scripts/android-v2; anything else builds the original APK unchanged.
+const v2 = process.env.TELAHUB_APK_VARIANT === "v2";
 
 const read = (p) => readFileSync(p, "utf8");
 const write = (p, s) => { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, s); };
@@ -45,6 +47,13 @@ if (!m.includes(".BootReceiver")) {
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+    </application>`,
+  );
+}
+if (v2 && !m.includes(".RelaunchReceiver")) {
+  m = m.replace(
+    /<\/application>/,
+    `    <receiver android:name=".RelaunchReceiver" android:enabled="true" android:exported="false" />
     </application>`,
   );
 }
@@ -167,6 +176,17 @@ public class BootReceiver extends BroadcastReceiver {
 }
 log(`MainActivity (${isKotlin ? "Kotlin" : "Java"}) + BootReceiver written`);
 
+if (v2) {
+  // Never add a HOME intent-filter here: taking over the device's home screen is what locked boxes in a loop before.
+  if (isKotlin) throw new Error("APK v2 sources are Java; the generated project is Kotlin");
+  for (const name of ["MainActivity.java", "Relaunch.java", "RelaunchReceiver.java"]) {
+    const source = read(join("scripts/android-v2", name));
+    if (!source.startsWith(`package ${APP_ID};`)) throw new Error(`${name} must declare package ${APP_ID}`);
+    write(join(pkgDir, name), source);
+  }
+  log("v2 accidental-exit protection written");
+}
+
 // ---------- signing ----------
 const gradlePath = existsSync(join(ROOT, "build.gradle")) ? join(ROOT, "build.gradle") : join(ROOT, "build.gradle.kts");
 if (!existsSync(gradlePath)) throw new Error("app build.gradle not found");
@@ -216,11 +236,13 @@ write(gradlePath, g);
 log("signing config applied");
 
 // ---------- versionCode / versionName ----------
-const versionCode = 1000 + run;
+// v2 codes sit above every v1 code so it installs over v1 with the same signature.
+const versionCode = (v2 ? 2000 : 1000) + run;
+const versionName = `${v2 ? "2.0" : "1.0"}.${run}`;
 g = g.replace(/versionCode\s*=?\s*\d+/, kts ? `versionCode = ${versionCode}` : `versionCode ${versionCode}`);
-g = g.replace(/versionName\s*=?\s*"[^"]*"/, kts ? `versionName = "1.0.${run}"` : `versionName "1.0.${run}"`);
+g = g.replace(/versionName\s*=?\s*"[^"]*"/, kts ? `versionName = "${versionName}"` : `versionName "${versionName}"`);
 write(gradlePath, g);
-log(`version set to 1.0.${run} (${versionCode})`);
+log(`version set to ${versionName} (${versionCode})`);
 
 // ---------- Icons + banner (ImageMagick) ----------
 const magick = (() => {

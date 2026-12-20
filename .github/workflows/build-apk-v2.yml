@@ -1,0 +1,95 @@
+name: Build Android APK v2
+
+# Manual dispatch only: builds the v2 APK (accidental-exit protection, scripts/android-v2)
+# with the same fixed keystore and publishes it to its own apk-v2 release.
+# It never touches the apk-latest release used by the original APK and /apk.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk-v2
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile || bun install
+
+      - name: Ensure ImageMagick
+        run: command -v magick || command -v convert || (sudo apt-get update && sudo apt-get install -y imagemagick)
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Patch Android project
+        run: node scripts/patch-android.mjs
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+          TELAHUB_APK_VARIANT: v2
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Collect APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk telahub-v2.apk
+
+      - name: Verify signing certificate
+        run: |
+          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          echo "Using $APKSIGNER"
+          OUT=$("$APKSIGNER" verify --print-certs -v telahub-v2.apk)
+          echo "$OUT"
+          SHA=$(echo "$OUT" | grep -m1 -i "certificate SHA-256 digest" | sed 's/.*: *//' | tr -d ': ' | tr 'A-F' 'a-f')
+          EXPECTED=2be553f9b6f4362eded6cf89bac4e0009d30531d3b04d85267c80532cb476778
+          if [ "$SHA" != "$EXPECTED" ]; then
+            echo "::error::APK signed with wrong certificate ($SHA), expected $EXPECTED"
+            exit 1
+          fi
+          echo "Signing certificate OK"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: telahub-apk-v2
+          path: telahub-v2.apk
+
+      - name: Publish release apk-v2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="2.0.${{ github.run_number }}"
+          DATE=$(date -u +%d/%m/%Y)
+          TITLE="TelaHUB APK v2 $VERSION ($DATE)"
+          NOTES="Versão $VERSION — build de $DATE. Reabre sozinho se sair sem querer; o APK original continua em apk-latest."
+          git tag -f apk-v2
+          git push -f origin apk-v2
+          if gh release view apk-v2 >/dev/null 2>&1; then
+            gh release upload apk-v2 telahub-v2.apk --clobber
+            gh release edit apk-v2 --title "$TITLE" --notes "$NOTES" --latest=false
+          else
+            gh release create apk-v2 telahub-v2.apk --title "$TITLE" --notes "$NOTES" --latest=false
+          fi

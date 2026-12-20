@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Criar APK v2 separado (link /apk-v2, fluxo próprio) que ignora a tecla Voltar e reabre após saída acidental, com limite de 3 tentativas a cada 10 minutos; APK atual e /apk intactos.
+- [ ] Gerar a v2 no GitHub (Actions → Build Android APK v2 → Run workflow) e testar no aparelho da Start Lava: depende do solicitante.
+
 - [x] Adicionar controle individual de som dos anúncios em vídeo, preservando o controle por TV e a rádio; nove testes passaram e três cenários foram conferidos no reprodutor com mídia simulada.
 - [ ] Conferir o botão de som individual no painel autenticado: a conta do solicitante não pôde ser localizada para criar sessão; depende de login válido na prévia.
 

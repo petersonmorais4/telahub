@@ -15,6 +15,7 @@ import { Route as AcessarRouteImport } from './routes/acessar'
 import { Route as AnunciarRouteImport } from './routes/anunciar'
 import { Route as AnuncieRouteImport } from './routes/anuncie'
 import { Route as ApkRouteImport } from './routes/apk'
+import { Route as ApkV2RouteImport } from './routes/apk-v2'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as ApresentacaoRouteImport } from './routes/apresentacao'
 import { Route as AuthRouteImport } from './routes/auth'
@@ -73,6 +74,11 @@ const AnuncieRoute = AnuncieRouteImport.update({
 const ApkRoute = ApkRouteImport.update({
   id: '/apk',
   path: '/apk',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApkV2Route = ApkV2RouteImport.update({
+  id: '/apk-v2',
+  path: '/apk-v2',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppRoute = AppRouteImport.update({
@@ -249,6 +255,7 @@ export interface FileRoutesByFullPath {
   '/anunciar': typeof AnunciarRoute
   '/anuncie': typeof AnuncieRoute
   '/apk': typeof ApkRoute
+  '/apk-v2': typeof ApkV2Route
   '/app': typeof AppRoute
   '/apresentacao': typeof ApresentacaoRoute
   '/auth': typeof AuthRoute
@@ -286,6 +293,7 @@ export interface FileRoutesByTo {
   '/anunciar': typeof AnunciarRoute
   '/anuncie': typeof AnuncieRoute
   '/apk': typeof ApkRoute
+  '/apk-v2': typeof ApkV2Route
   '/app': typeof AppRoute
   '/apresentacao': typeof ApresentacaoRoute
   '/auth': typeof AuthRoute
@@ -324,6 +332,7 @@ export interface FileRoutesById {
   '/anunciar': typeof AnunciarRoute
   '/anuncie': typeof AnuncieRoute
   '/apk': typeof ApkRoute
+  '/apk-v2': typeof ApkV2Route
   '/app': typeof AppRoute
   '/apresentacao': typeof ApresentacaoRoute
   '/auth': typeof AuthRoute
@@ -363,6 +372,7 @@ export interface FileRouteTypes {
     | '/anunciar'
     | '/anuncie'
     | '/apk'
+    | '/apk-v2'
     | '/app'
     | '/apresentacao'
     | '/auth'
@@ -400,6 +410,7 @@ export interface FileRouteTypes {
     | '/anunciar'
     | '/anuncie'
     | '/apk'
+    | '/apk-v2'
     | '/app'
     | '/apresentacao'
     | '/auth'
@@ -437,6 +448,7 @@ export interface FileRouteTypes {
     | '/anunciar'
     | '/anuncie'
     | '/apk'
+    | '/apk-v2'
     | '/app'
     | '/apresentacao'
     | '/auth'
@@ -476,6 +488,7 @@ export interface RootRouteChildren {
   AnunciarRoute: typeof AnunciarRoute
   AnuncieRoute: typeof AnuncieRoute
   ApkRoute: typeof ApkRoute
+  ApkV2Route: typeof ApkV2Route
   AppRoute: typeof AppRoute
   ApresentacaoRoute: typeof ApresentacaoRoute
   AuthRoute: typeof AuthRoute
@@ -537,6 +550,13 @@ declare module '@tanstack/react-router' {
       path: '/apk'
       fullPath: '/apk'
       preLoaderRoute: typeof ApkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/apk-v2': {
+      id: '/apk-v2'
+      path: '/apk-v2'
+      fullPath: '/apk-v2'
+      preLoaderRoute: typeof ApkV2RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app': {
@@ -803,6 +823,7 @@ const rootRouteChildren: RootRouteChildren = {
   AnunciarRoute: AnunciarRoute,
   AnuncieRoute: AnuncieRoute,
   ApkRoute: ApkRoute,
+  ApkV2Route: ApkV2Route,
   AppRoute: AppRoute,
   ApresentacaoRoute: ApresentacaoRoute,
   AuthRoute: AuthRoute,
