@@ -46,6 +46,8 @@ public class MainActivity extends BridgeActivity {
             }
         );
         super.onCreate(savedInstanceState);
+        // Manual opening cancels the pending boot attempt, so Home remains a deliberate exit.
+        BootReceiver.cancel(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         hideSystemUi();
         installCrashRelaunch(getApplicationContext());

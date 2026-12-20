@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Ajustar apenas a v2 para uma tentativa de abertura um minuto após o sinal de boot, cancelada ao abrir manualmente, sem assumir a tela inicial; receptor Java passou no teste de espera, sinal e cancelamento.
+- [ ] Gerar o APK v2 atualizado no GitHub e testar o boot na TV Box: depende da execução do workflow e do teste no aparelho; Android pode bloquear ou atrasar a abertura.
+
 - [x] Criar APK v2 separado (link /apk-v2, fluxo próprio) que ignora a tecla Voltar e reabre após saída acidental, com limite de 3 tentativas a cada 10 minutos; APK atual e /apk intactos.
 - [ ] Gerar a v2 no GitHub (Actions → Build Android APK v2 → Run workflow) e testar no aparelho da Start Lava: depende do solicitante.
 

@@ -179,7 +179,7 @@ log(`MainActivity (${isKotlin ? "Kotlin" : "Java"}) + BootReceiver written`);
 if (v2) {
   // Never add a HOME intent-filter here: taking over the device's home screen is what locked boxes in a loop before.
   if (isKotlin) throw new Error("APK v2 sources are Java; the generated project is Kotlin");
-  for (const name of ["MainActivity.java", "Relaunch.java", "RelaunchReceiver.java"]) {
+  for (const name of ["MainActivity.java", "Relaunch.java", "RelaunchReceiver.java", "BootReceiver.java"]) {
     const source = read(join("scripts/android-v2", name));
     if (!source.startsWith(`package ${APP_ID};`)) throw new Error(`${name} must declare package ${APP_ID}`);
     write(join(pkgDir, name), source);
