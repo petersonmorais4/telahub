@@ -110,8 +110,6 @@
               "enum": [
                 "prospeccao",
                 "contato",
-                "reuniao",
-                "proposta",
                 "negociacao",
                 "ganho",
                 "perdido"
@@ -200,8 +198,6 @@
               "enum": [
                 "prospeccao",
                 "contato",
-                "reuniao",
-                "proposta",
                 "negociacao",
                 "ganho",
                 "perdido"

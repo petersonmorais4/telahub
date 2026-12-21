@@ -37,15 +37,18 @@ export const Route = createFileRoute("/_authenticated/painel/funil")({
 const STAGES = [
   { id: "prospeccao", label: "Prospecção" },
   { id: "contato", label: "Contato feito" },
-  { id: "reuniao", label: "Reunião/Demonstração" },
-  { id: "proposta", label: "Proposta enviada" },
   { id: "negociacao", label: "Negociação" },
   { id: "ganho", label: "Fechado (ganho)" },
   { id: "perdido", label: "Perdido" },
 ] as const;
 type Stage = (typeof STAGES)[number]["id"];
-const stageLabel = (s: string | null) => STAGES.find((x) => x.id === s)?.label ?? s ?? "—";
-const OPEN: Stage[] = ["prospeccao", "contato", "reuniao", "proposta", "negociacao"];
+const LEGACY_STAGE_LABELS: Record<string, string> = {
+  reuniao: "Reunião/Demonstração",
+  proposta: "Proposta enviada",
+};
+const stageLabel = (s: string | null) =>
+  STAGES.find((x) => x.id === s)?.label ?? (s ? LEGACY_STAGE_LABELS[s] ?? s : "—");
+const OPEN: Stage[] = ["prospeccao", "contato", "negociacao"];
 const ACTIVITIES = [
   { id: "nota", label: "Anotação" }, { id: "ligacao", label: "Ligação" }, { id: "visita", label: "Visita" },
   { id: "mensagem", label: "Mensagem" }, { id: "reuniao", label: "Reunião" },

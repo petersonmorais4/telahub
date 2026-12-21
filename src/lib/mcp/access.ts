@@ -5,7 +5,7 @@ import { supabaseForUser } from "./supabase";
 export const confirmation = z.boolean().default(false).describe("Use true somente após o usuário confirmar esta alteração explicitamente; false não modifica nada.");
 export const uuid = z.string().uuid();
 export const date = z.iso.date();
-export const stages = z.enum(["prospeccao", "contato", "reuniao", "proposta", "negociacao", "ganho", "perdido"]);
+export const stages = z.enum(["prospeccao", "contato", "negociacao", "ganho", "perdido"]);
 type Defined<T> = {
   [K in keyof T as undefined extends T[K] ? never : K]: T[K]
 } & {
