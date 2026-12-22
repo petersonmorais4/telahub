@@ -9,6 +9,7 @@ import { PlayerRadio } from "@/components/PlayerRadio";
 import { supabase } from "@/integrations/supabase/client";
 import { isSampleScreen } from "@/lib/internal-screens";
 import { videoHasAudio } from "@/lib/screen-audio";
+import { registerPlayerOffline } from "@/lib/player-offline";
 import {
   buildPlaylistQueue,
   getSignedUrl,
@@ -58,6 +59,7 @@ interface PlayerData {
 }
 
 function PlayerPage() {
+  useEffect(() => { void registerPlayerOffline(); }, []);
   const { code } = Route.useParams();
   const queryClient = useQueryClient();
   const [index, setIndex] = useState(0);
@@ -178,12 +180,6 @@ function PlayerPage() {
     };
   }, [data?.screen?.code]);
 
-  // Recarrega a página a cada 6 h para pegar novas versões do player
-  useEffect(() => {
-    const reload = setTimeout(() => window.location.reload(), 6 * 60 * 60 * 1000);
-    return () => clearTimeout(reload);
-  }, []);
-
   // Atualização em tempo real (enxuta): só a própria tela e os itens da sua playlist.
   // Mídias, agendamentos e configurações são cobertos pelo polling de 120s.
   const rtScreenId = data?.screen?.id as string | undefined;
@@ -277,32 +273,6 @@ function PlayerPage() {
     window.addEventListener("online", onOnline);
     return () => window.removeEventListener("online", onOnline);
   }, [refresh]);
-
-  // Detecta nova versão publicada e recarrega sozinho (evita rodar código antigo em cache)
-  useEffect(() => {
-    const collectAssets = (doc: Document) =>
-      Array.from(doc.querySelectorAll("script[src], link[rel=stylesheet]"))
-        .map((el) => el.getAttribute("src") ?? el.getAttribute("href"))
-        .filter(Boolean)
-        .sort()
-        .join("|");
-
-    const checkForUpdate = async () => {
-      try {
-        const res = await fetch(window.location.href, { cache: "no-store" });
-        if (!res.ok) return;
-        const html = await res.text();
-        const incoming = collectAssets(new DOMParser().parseFromString(html, "text/html"));
-        const current = collectAssets(document);
-        if (incoming && current && incoming !== current) window.location.reload();
-      } catch {
-        // sem rede agora — tenta de novo no próximo ciclo
-      }
-    };
-
-    const interval = window.setInterval(checkForUpdate, 10 * 60_000);
-    return () => window.clearInterval(interval);
-  }, []);
 
   const queue = useMemo(() => {
     if (!data) return [];

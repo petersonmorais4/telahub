@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Implementar abertura offline com worker gerado só para /app e /player, sem cache de painel/auth/API; compilação e dois testes passaram, navegador de produção fechou e reabriu sem rede reproduzindo imagem e vídeo simulados.
+- [ ] Publicar e validar abertura sem internet na TV Box após uma abertura online para baixar o aplicativo e a grade: depende de publicação e teste no aparelho.
+
 - [x] Declarar permissão de sobreposição apenas no APK v2; testes confirmam presença única e ausência na v1, sem assumir Home.
 - [ ] Gerar e instalar a v2 com sobreposição: depende de executar Build Android APK v2 no GitHub após sincronizar este código; permissão e boot precisam de teste na TV Box.
 

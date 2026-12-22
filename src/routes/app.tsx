@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { supabase } from "@/integrations/supabase/client";
+import { registerPlayerOffline } from "@/lib/player-offline";
 
 const STORAGE_KEY = "telahub_screen_code";
 
@@ -39,6 +40,7 @@ function normalize(v: string) {
 }
 
 function AppStart() {
+  useEffect(() => { void registerPlayerOffline(); }, []);
   const navigate = useNavigate();
   const { reset } = Route.useSearch();
   const [checking, setChecking] = useState(true);
