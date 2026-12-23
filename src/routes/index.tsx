@@ -12,6 +12,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import startLavaWall from "@/assets/locais/start-lava-varzea.jpg.asset.json";
 import salonRecepcaoTv from "@/assets/home-gallery/salon-recepcao-tv.jpeg.asset.json";
+import salonRecepcaoTv2 from "@/assets/home-gallery/salon-recepcao-tv-2.jpeg.asset.json";
 import localStudioSA from "@/assets/locais/studio-sa-campo-limpo-recepcao.jpg.asset.json";
 import localBarbearia from "@/assets/locais/evandro-barbearia-campo-limpo.jpg.asset.json";
 import localStudioJundiai from "@/assets/locais/studio-sa-jundiai-recepcao.jpg.asset.json";
@@ -90,6 +91,7 @@ const showcaseImages = [
   { src: vidaPilates.url, alt: "Anúncio exibido em uma TV do Vida Pilates", position: "object-center" },
   { src: startLavaWall.url, alt: "Anúncio exibido em uma TV da Start Lava", position: "object-center" },
   { src: salonRecepcaoTv.url, alt: "Anúncio exibido em uma TV de salão de beleza", position: "object-center" },
+  { src: salonRecepcaoTv2.url, alt: "Anúncio exibido em uma TV de recepção de estúdio", position: "object-center" },
 ];
 
 function shuffled(n: number) {
