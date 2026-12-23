@@ -59,6 +59,15 @@ if (v2 && !m.includes(".RelaunchReceiver")) {
     </application>`,
   );
 }
+if (v2) {
+  // Only extend the v2 boot receiver, including when re-patching a generated manifest.
+  m = m.replace(/(<receiver\b[^>]*android:name="\.BootReceiver"[\s\S]*?<\/receiver>)/, (receiver) => {
+    for (const action of ["android.intent.action.QUICKBOOT_POWERON", "com.htc.intent.action.QUICKBOOT_POWERON"]) {
+      if (!receiver.includes(action)) receiver = receiver.replace("</intent-filter>", `<action android:name="${action}" />\n            </intent-filter>`);
+    }
+    return receiver;
+  });
+}
 write(manifestPath, m);
 log("manifest patched");
 

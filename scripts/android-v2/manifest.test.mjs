@@ -34,3 +34,10 @@ test('only v2 declares overlay permission, without taking over Home', () => {
 test('patching v2 again does not duplicate its permission', () => {
   assert.equal(patch(true, patch(true)).split(permission).length - 1, 1);
 });
+
+test('only v2 listens for quick boot, without duplicate actions on repatch', () => {
+  for (const action of ['android.intent.action.QUICKBOOT_POWERON', 'com.htc.intent.action.QUICKBOOT_POWERON']) {
+    assert.equal(patch(false).includes(action), false);
+    assert.equal(patch(true, patch(true)).split(action).length - 1, 1);
+  }
+});

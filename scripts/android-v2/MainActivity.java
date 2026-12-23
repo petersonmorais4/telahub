@@ -25,10 +25,20 @@ public class MainActivity extends BridgeActivity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean userLeft = false;
     private boolean restarting = false;
+    private boolean pageLoaded = false;
+    private boolean recoveryReady = false;
+
+    private final Runnable stableOpening = () -> {
+        if (!inFront || !pageLoaded || userLeft || restarting) return;
+        recoveryReady = true;
+        Relaunch.enable(MainActivity.this);
+        heartbeat.run();
+    };
 
     private final Runnable heartbeat = new Runnable() {
         @Override
         public void run() {
+            if (!recoveryReady || !inFront || userLeft) return;
             Relaunch.arm(MainActivity.this, Relaunch.WATCHDOG_MS);
             handler.postDelayed(this, Relaunch.HEARTBEAT_MS);
         }
@@ -39,12 +49,19 @@ public class MainActivity extends BridgeActivity {
         bridgeBuilder.addWebViewListener(
             new WebViewListener() {
                 @Override
+                public void onPageLoaded(WebView webView) {
+                    pageLoaded = true;
+                    waitForStableOpening();
+                }
+
+                @Override
                 public boolean onRenderProcessGone(WebView webView, RenderProcessGoneDetail detail) {
                     handler.post(MainActivity.this::restartAfterWebViewLoss);
                     return true;
                 }
             }
         );
+        Relaunch.prepare(this, !getIntent().getBooleanExtra(Relaunch.AUTO_LAUNCH, false));
         super.onCreate(savedInstanceState);
         // Manual opening cancels the pending boot attempt, so Home remains a deliberate exit.
         BootReceiver.cancel(this);
@@ -59,7 +76,7 @@ public class MainActivity extends BridgeActivity {
         final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
             try {
-                if (inFront) Relaunch.arm(app, Relaunch.CRASH_MS);
+                if (inFront && Relaunch.allowed(app)) Relaunch.arm(app, Relaunch.CRASH_MS);
             } catch (Throwable ignored) {
                 // Nothing else can be done while crashing.
             }
@@ -72,10 +89,15 @@ public class MainActivity extends BridgeActivity {
         if (restarting) return;
         restarting = true;
         handler.removeCallbacks(heartbeat);
+        handler.removeCallbacks(stableOpening);
         Relaunch.cancel(this);
         if (Relaunch.allowed(this)) {
             Relaunch.record(this);
-            startActivity(Relaunch.launchIntent(this, true));
+            try {
+                startActivity(Relaunch.launchIntent(this, true));
+            } catch (RuntimeException ignored) {
+                // Leave the box usable if Android refuses recovery.
+            }
         }
         finish();
     }
@@ -86,14 +108,24 @@ public class MainActivity extends BridgeActivity {
         inFront = true;
         userLeft = false;
         handler.removeCallbacks(heartbeat);
-        heartbeat.run();
+        recoveryReady = false;
+        Relaunch.disable(this);
+        waitForStableOpening();
+    }
+
+    private void waitForStableOpening() {
+        handler.removeCallbacks(stableOpening);
+        if (inFront && pageLoaded && !userLeft && !restarting) {
+            handler.postDelayed(stableOpening, Relaunch.STABLE_OPEN_MS);
+        }
     }
 
     @Override
     public void onPause() {
         inFront = false;
         handler.removeCallbacks(heartbeat);
-        if (userLeft || restarting || isFinishing()) Relaunch.cancel(this);
+        handler.removeCallbacks(stableOpening);
+        if (!recoveryReady || userLeft || restarting || isFinishing()) Relaunch.cancel(this);
         else Relaunch.arm(this, Relaunch.LEFT_FRONT_MS);
         super.onPause();
     }
@@ -102,6 +134,9 @@ public class MainActivity extends BridgeActivity {
     protected void onUserLeaveHint() {
         // Home (or any deliberate switch to another app): the user wants out, so never reopen.
         userLeft = true;
+        recoveryReady = false;
+        handler.removeCallbacks(stableOpening);
+        Relaunch.disable(this);
         Relaunch.cancel(this);
         super.onUserLeaveHint();
     }

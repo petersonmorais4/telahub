@@ -6,62 +6,53 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Bounded auto-relaunch for the v2 APK. The app never registers as the device's home screen;
- * it only asks to be reopened, and at most MAX_RELAUNCHES times per WINDOW_MS, so the box can
- * always reach its own home screen and settings.
+ * Recovery starts only after a stable opening. Three attempts exhaust the budget until
+ * manual opening; waiting or rebooting never starts another cycle of failed launches.
  */
 final class Relaunch {
     static final long HEARTBEAT_MS = 15_000L;
     static final long WATCHDOG_MS = 45_000L;
     static final long LEFT_FRONT_MS = 10_000L;
     static final long CRASH_MS = 2_000L;
+    static final long STABLE_OPEN_MS = 60_000L;
+    static final String AUTO_LAUNCH = "telahub_auto_launch";
 
     private static final int MAX_RELAUNCHES = 3;
-    private static final long WINDOW_MS = 10 * 60_000L;
     private static final String PREFS = "telahub_relaunch";
-    private static final String KEY = "recent";
 
     private Relaunch() {}
-
-    /** Recent relaunch times on the uptime clock; entries from before a reboot are dropped. */
-    private static List<Long> recent(Context context, long now) {
-        List<Long> kept = new ArrayList<>();
-        String raw = prefs(context).getString(KEY, "");
-        if (raw == null || raw.isEmpty()) return kept;
-        for (String part : raw.split(",")) {
-            try {
-                long at = Long.parseLong(part.trim());
-                if (at <= now && now - at < WINDOW_MS) kept.add(at);
-            } catch (NumberFormatException ignored) {
-                // Unreadable entry: skip it.
-            }
-        }
-        return kept;
-    }
 
     private static SharedPreferences prefs(Context context) {
         return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
     static synchronized boolean allowed(Context context) {
-        return recent(context, SystemClock.elapsedRealtime()).size() < MAX_RELAUNCHES;
+        return prefs(context).getBoolean("ready", false)
+            && prefs(context).getInt("attempts", 0) < MAX_RELAUNCHES;
     }
 
     static synchronized void record(Context context) {
-        long now = SystemClock.elapsedRealtime();
-        List<Long> kept = recent(context, now);
-        kept.add(now);
-        StringBuilder out = new StringBuilder();
-        for (Long at : kept) {
-            if (out.length() > 0) out.append(',');
-            out.append(at);
-        }
-        // commit(): the process may die right after this call.
-        prefs(context).edit().putString(KEY, out.toString()).commit();
+        prefs(context).edit().putInt("attempts", Math.min(MAX_RELAUNCHES,
+            prefs(context).getInt("attempts", 0) + 1)).commit();
+    }
+
+    static synchronized void prepare(Context context, boolean manual) {
+        SharedPreferences.Editor editor = prefs(context).edit().putBoolean("ready", false);
+        if (manual) editor.putInt("attempts", 0);
+        editor.commit();
+        cancel(context);
+    }
+
+    static synchronized void enable(Context context) {
+        prefs(context).edit().putBoolean("ready", true).commit();
+    }
+
+    static synchronized void disable(Context context) {
+        prefs(context).edit().putBoolean("ready", false).commit();
+        cancel(context);
     }
 
     private static PendingIntent alarmIntent(Context context) {
@@ -94,6 +85,7 @@ final class Relaunch {
     /** fresh = replace the running screen (dead WebView); otherwise just bring the app back. */
     static Intent launchIntent(Context context, boolean fresh) {
         Intent launch = new Intent(context, MainActivity.class);
+        launch.putExtra(AUTO_LAUNCH, true);
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         launch.addFlags(fresh ? Intent.FLAG_ACTIVITY_CLEAR_TASK : Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         return launch;
