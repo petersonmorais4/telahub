@@ -34,6 +34,9 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile || bun install
 
+      - name: Test v2 startup and recovery protections
+        run: node --test --test-concurrency=2 scripts/android-v2/*.test.mjs
+
       - name: Ensure ImageMagick
         run: command -v magick || command -v convert || (sudo apt-get update && sudo apt-get install -y imagemagick)
 

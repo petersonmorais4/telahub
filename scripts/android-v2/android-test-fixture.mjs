@@ -109,6 +109,7 @@ export function checkJava(body) {
         public android.content.Intent intent=new android.content.Intent("manual");
         public static class Builder {public WebViewListener listener;public void addWebViewListener(WebViewListener l){listener=l;}}
         public android.content.Intent getIntent(){return intent;}
+        public void setIntent(android.content.Intent i){intent=i;}protected void onNewIntent(android.content.Intent i){}
         public void onCreate(android.os.Bundle b){}public void onResume(){}public void onPause(){}
         protected void onUserLeaveHint(){}public boolean isFinishing(){return finished;}
         public void finish(){finished=true;}public android.view.Window getWindow(){return new android.view.Window();}

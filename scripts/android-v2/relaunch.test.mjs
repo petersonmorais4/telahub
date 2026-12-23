@@ -64,3 +64,10 @@ test('Android refusing a recovery and device standby never cause repeated launch
   for(int i=0;i<4;i++)new RelaunchReceiver().onReceive(c,new Intent("alarm"));
   require(!Relaunch.allowed(c)&&Context.launches==0,"Refused launches exhaust budget safely");
 `));
+
+test('manual icon opening resets budget even when Android reuses the existing activity', () => checkJava(`
+  ${loaded}Handler.advance(60000);for(int i=0;i<3;i++)Relaunch.record(a);
+  require(!Relaunch.allowed(a),"Budget exhausted");a.onNewIntent(new Intent("manual"));
+  Handler.advance(59999);require(!Relaunch.allowed(a),"Manual return still waits for stability");
+  Handler.advance(1);require(Relaunch.allowed(a),"Reused activity restores budget after manual return");
+`));

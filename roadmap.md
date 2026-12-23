@@ -1,7 +1,7 @@
 # Roadmap
 
-- [ ] Ajustar somente a v2: boot rápido sem duplicar tentativas, recuperação apenas após abertura estável e bloqueio após três falhas até abertura manual.
-- [ ] Gerar e instalar a v2 corrigida e conferir o looping na TV Box: depende da compilação manual e do teste no aparelho.
+- [x] Ajustar somente a v2: boot rápido sem duplicar tentativas, recuperação apenas após abertura estável e bloqueio após três falhas até abertura manual; 15 testes Java/manifesto passaram.
+- [ ] Gerar e instalar a v2 corrigida e conferir o looping na TV Box: depende de sincronizar este código, executar Build Android APK v2 no GitHub e testar no aparelho; o arquivo disponível ainda não contém esta correção.
 
 - [x] Implementar abertura offline com worker gerado só para /app e /player, sem cache de painel/auth/API; compilação e dois testes passaram, navegador de produção fechou e reabriu sem rede reproduzindo imagem e vídeo simulados.
 - [ ] Publicar e validar abertura sem internet na TV Box após uma abertura online para baixar o aplicativo e a grade: depende de publicação e teste no aparelho.

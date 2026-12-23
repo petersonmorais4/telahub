@@ -1,6 +1,7 @@
 package com.loomy.telahub;
 
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -28,13 +29,6 @@ public class MainActivity extends BridgeActivity {
     private boolean pageLoaded = false;
     private boolean recoveryReady = false;
 
-    private final Runnable stableOpening = () -> {
-        if (!inFront || !pageLoaded || userLeft || restarting) return;
-        recoveryReady = true;
-        Relaunch.enable(MainActivity.this);
-        heartbeat.run();
-    };
-
     private final Runnable heartbeat = new Runnable() {
         @Override
         public void run() {
@@ -42,6 +36,13 @@ public class MainActivity extends BridgeActivity {
             Relaunch.arm(MainActivity.this, Relaunch.WATCHDOG_MS);
             handler.postDelayed(this, Relaunch.HEARTBEAT_MS);
         }
+    };
+
+    private final Runnable stableOpening = () -> {
+        if (!inFront || !pageLoaded || userLeft || restarting) return;
+        recoveryReady = true;
+        Relaunch.enable(MainActivity.this);
+        heartbeat.run();
     };
 
     @Override
@@ -118,6 +119,18 @@ public class MainActivity extends BridgeActivity {
         if (inFront && pageLoaded && !userLeft && !restarting) {
             handler.postDelayed(stableOpening, Relaunch.STABLE_OPEN_MS);
         }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        BootReceiver.cancel(this);
+        Relaunch.prepare(this, !intent.getBooleanExtra(Relaunch.AUTO_LAUNCH, false));
+        userLeft = false;
+        recoveryReady = false;
+        handler.removeCallbacks(heartbeat);
+        waitForStableOpening();
     }
 
     @Override
