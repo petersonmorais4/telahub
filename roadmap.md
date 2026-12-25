@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Continuar reprodução com cache parcial no player e adicionar emergência offline embarcada somente à v2; 12 testes de política/som, 16 testes Android e cinco cenários no navegador passaram. A abertura no aparelho real continua pendente.
+- [ ] Gerar e instalar a v2 com emergência offline e confirmar na TV Box: depende da geração no GitHub e do teste no aparelho.
+
 - [x] Ajustar somente a v2: boot rápido sem duplicar tentativas, recuperação apenas após abertura estável e bloqueio após três falhas até abertura manual; 15 testes Java/manifesto passaram.
 - [ ] Gerar e instalar a v2 corrigida e conferir o looping na TV Box: depende de sincronizar este código, executar Build Android APK v2 no GitHub e testar no aparelho; o arquivo disponível ainda não contém esta correção.
 

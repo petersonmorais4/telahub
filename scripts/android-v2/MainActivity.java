@@ -10,6 +10,9 @@ import android.view.View;
 import android.view.WindowManager;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
+import java.nio.charset.StandardCharsets;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
 
@@ -51,6 +54,23 @@ public class MainActivity extends BridgeActivity {
             new WebViewListener() {
                 @Override
                 public void onPageLoaded(WebView webView) {
+                    // The packaged error page has a different origin and cannot see saved ads.
+                    // Render our trusted, embedded viewer at the player origin (no JS bridge).
+                    String url = webView.getUrl();
+                    if (url != null && url.endsWith("/offline.html")) {
+                        try (InputStream input = getAssets().open("public/offline.html")) {
+                            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                            byte[] buffer = new byte[8192];
+                            int length;
+                            while ((length = input.read(buffer)) != -1) bytes.write(buffer, 0, length);
+                            String html = new String(bytes.toByteArray(), StandardCharsets.UTF_8);
+                            webView.loadDataWithBaseURL("https://telahub.app/app", html,
+                                "text/html", "UTF-8", "https://telahub.app/app");
+                        } catch (Exception ignored) {
+                            // Never relaunch repeatedly just because local storage is unavailable.
+                        }
+                        return;
+                    }
                     pageLoaded = true;
                     waitForStableOpening();
                 }

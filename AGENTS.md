@@ -32,3 +32,4 @@
 - Panel screen lists and dashboard screen metrics use filterSampleScreens in query selectors so cached rows also exclude the sample without deleting it or hiding other screens.
 - Radio streams play directly on the device through PlayerRadio, never through a hosting proxy; independent screen settings and bounded retries avoid extra audio traffic through Cloud.
 - Offline app shell uses vite-plugin-pwa generateSW with one preview-safe registration wrapper; cache only public /app and /player navigations NetworkFirst and hashed assets, never auth/panel/API responses, to preserve security and fresh deployments.
+- APK v2 embeds a dependency-free emergency gallery at the published player origin using loadDataWithBaseURL, sharing playlist predicates and cache keys; build its inline HTML only in the v2 workflow, because the packaged error-page origin cannot read the player cache and v1 must remain untouched.

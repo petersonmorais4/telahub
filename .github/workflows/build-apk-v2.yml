@@ -50,7 +50,9 @@ jobs:
           TELAHUB_APK_VARIANT: v2
 
       - name: Sync Capacitor
-        run: npx cap sync android
+        run: |
+          bun scripts/android-v2/build-offline.mjs capacitor-www/offline.html
+          npx cap sync android
 
       - name: Build debug APK
         working-directory: android

@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { isSampleScreen } from "@/lib/internal-screens";
 import { videoHasAudio } from "@/lib/screen-audio";
 import { registerPlayerOffline } from "@/lib/player-offline";
+import { readCachedMedia } from "@/lib/offline-gallery";
 import {
   buildPlaylistQueue,
   getSignedUrl,
@@ -76,6 +77,7 @@ function PlayerPage() {
   const isFlushingLogsRef = useRef(false);
   const logRetryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const preparedPlayRef = useRef<string | null>(null);
+  const unavailableRef = useRef(new Set<string>());
 
   const { data } = useQuery<PlayerData>({
     queryKey: ["player", code],
@@ -313,14 +315,32 @@ function PlayerPage() {
     if (preparedPlayRef.current === playKey) return;
     preparedPlayRef.current = playKey;
 
+    // A failed download never replaces the last visible ad with an empty slide.
+    // Recheck missing files at the next schedule tick instead of spinning forever.
+    if (unavailableRef.current.has(current.media.id)) {
+      if (queue.some(item => !unavailableRef.current.has(item.media.id))) advance();
+      return;
+    }
+
     const loadUrl = isDynamicMedia(current.media)
       ? Promise.resolve<string | null>("dynamic")
       : current.media.type === "image"
         ? loadCachedImage(current.media.storage_path)
         : loadCachedVideo(current.media.storage_path).then((u) => (u ? preloadVideo(u).then(() => u) : u));
-    loadUrl.then((value) => {
+    let deadline: ReturnType<typeof setTimeout>;
+    const boundedLoad = Promise.race([
+      loadUrl.catch(() => null),
+      new Promise<null>(resolve => { deadline = setTimeout(() => resolve(null), 5_000); }),
+    ]);
+    boundedLoad.then((value) => {
+      clearTimeout(deadline);
       // Ignora apenas se outro item já assumiu; refetch não cancela o carregamento
       if (preparedPlayRef.current !== playKey) return;
+      if (!value) {
+        unavailableRef.current.add(current.media.id);
+        if (queue.some(item => !unavailableRef.current.has(item.media.id))) advance();
+        return;
+      }
       setPreviousItem(currentItem);
       setPreviousUrl(currentUrl);
       setPreviousPlayKey(currentPlayKey);
@@ -328,7 +348,14 @@ function PlayerPage() {
       setCurrentUrl(value);
       setCurrentPlayKey(playKey);
     });
-  }, [current, currentItem, currentPlayKey, currentUrl, index]);
+  }, [current, currentItem, currentPlayKey, currentUrl, index, queue, advance]);
+
+  useEffect(() => {
+    if (unavailableRef.current.size === 0) return;
+    unavailableRef.current.clear();
+    preparedPlayRef.current = null;
+    setIndex(previous => previous + 1);
+  }, [tick, data]);
 
   // Pré-carrega o próximo item (link + arquivo da imagem) para a troca ser imediata
   useEffect(() => {
@@ -591,7 +618,7 @@ function loadCachedImage(path: string): Promise<string | null> {
   if (existing) return existing;
   const promise = (async () => {
     const key = `https://cache.telahub.local/${encodeURIComponent(path)}`;
-    let blob: Blob | null = null;
+    let blob: Blob | null = await readCachedMedia(path);
     let cache: Cache | null = null;
     try {
       if (typeof caches !== "undefined") {
@@ -607,16 +634,15 @@ function loadCachedImage(path: string): Promise<string | null> {
       if (!signed) return null;
       try {
         const res = await fetch(signed);
-        if (!res.ok) return signed;
+        if (!res.ok) return null;
         blob = await res.blob();
         if (cache) void cache.put(key, new Response(blob)).catch(() => undefined);
       } catch {
-        await preloadImage(signed);
-        return signed;
+        return null;
       }
     }
     const local = URL.createObjectURL(blob);
-    await preloadImage(local);
+    if (!(await preloadImage(local))) { URL.revokeObjectURL(local); return null; }
     return local;
   })();
   blobUrls.set(path, promise);
@@ -633,6 +659,8 @@ function loadCachedVideo(path: string): Promise<string | null> {
   const existing = videoBlobUrls.get(path);
   if (existing) return existing;
   const promise = (async () => {
+    const saved = await readCachedMedia(path);
+    if (saved) return URL.createObjectURL(saved);
     const key = `https://cache.telahub.local/${encodeURIComponent(path)}`;
     let cache: Cache | null = null;
     try {
@@ -648,7 +676,7 @@ function loadCachedVideo(path: string): Promise<string | null> {
     if (!signed) return null;
     try {
       const res = await fetch(signed);
-      if (!res.ok) return signed;
+      if (!res.ok) return null;
       const blob = await res.blob();
       if (cache) {
         void cache
@@ -657,7 +685,7 @@ function loadCachedVideo(path: string): Promise<string | null> {
       }
       return URL.createObjectURL(blob);
     } catch {
-      return signed;
+      return null;
     }
   })();
   videoBlobUrls.set(path, promise);
@@ -816,25 +844,25 @@ function PlayerVideo({
   return <div ref={hostRef} className="absolute inset-0" />;
 }
 
-const preloadedImages = new Map<string, Promise<void>>();
+const preloadedImages = new Map<string, Promise<boolean>>();
 
 /** Baixa e decodifica a imagem antes de exibi-la (máx. 4 s de espera). */
-function preloadImage(url: string): Promise<void> {
+function preloadImage(url: string): Promise<boolean> {
   const cached = preloadedImages.get(url);
   if (cached) return cached;
-  const promise = new Promise<void>((resolve) => {
+  const promise = new Promise<boolean>((resolve) => {
     const img = new Image();
-    const done = () => resolve();
-    const timeout = setTimeout(done, 20_000);
+    const done = () => resolve(true);
+    const timeout = setTimeout(() => resolve(false), 4_000);
     img.onload = () => {
       clearTimeout(timeout);
-      if (img.decode) img.decode().then(done, done);
+      if (img.decode) img.decode().then(done, () => resolve(false));
       else done();
     };
     img.onerror = () => {
       clearTimeout(timeout);
       preloadedImages.delete(url);
-      done();
+      resolve(false);
     };
     img.src = url;
   });
@@ -908,6 +936,7 @@ function MediaElement({
           src={url}
           alt=""
           decoding="async"
+          data-testid={`player-media-${item.media.id}`}
           className={`absolute inset-0 h-full w-full ${fill ? "object-cover" : "object-contain"}`}
           onLoad={() => {
             reportPresented();

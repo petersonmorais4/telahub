@@ -33,6 +33,7 @@ export function checkJava(body) {
         public Object getSystemService(String n){return n.equals(ALARM_SERVICE)?alarms:new android.os.PowerManager();}
         public Context getApplicationContext(){return this;}
         public Object getContentResolver(){return this;}
+        public android.content.res.AssetManager getAssets(){return new android.content.res.AssetManager();}
         public SharedPreferences getSharedPreferences(String n,int m){return stores.computeIfAbsent(n,k->new SharedPreferences());}
         public void startActivity(Intent i){if(refuse)throw new RuntimeException("refused");launches++;}
       }`,
@@ -100,7 +101,13 @@ export function checkJava(body) {
       public static class LayoutParams {public static final int FLAG_KEEP_SCREEN_ON=128;}}`,
     'android/view/Window.java': `package android.view;public class Window {
       public void addFlags(int f){}public View getDecorView(){return new View();}}`,
-    'android/webkit/WebView.java': `package android.webkit;public class WebView {}`,
+    'android/content/res/AssetManager.java': `package android.content.res;public class AssetManager {
+      public java.io.InputStream open(String name){return new java.io.ByteArrayInputStream("offline viewer".getBytes());}}`,
+    'android/webkit/WebView.java': `package android.webkit;public class WebView {
+      public String url="https://telahub.app/app",base=null,html=null;
+      public String getUrl(){return url;}
+      public void loadDataWithBaseURL(String b,String h,String mime,String encoding,String history){base=b;html=h;url=b;}
+    }`,
     'android/webkit/RenderProcessGoneDetail.java': `package android.webkit;public class RenderProcessGoneDetail {}`,
     'com/getcapacitor/WebViewListener.java': readFileSync(new URL('../../node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/WebViewListener.java', import.meta.url), 'utf8'),
     'com/getcapacitor/BridgeActivity.java': `package com.getcapacitor;

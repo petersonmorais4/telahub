@@ -4,6 +4,16 @@ import { checkJava } from './android-test-fixture.mjs';
 const loaded = `MainActivity a=new MainActivity();a.onCreate(null);a.onResume();
   a.bridgeBuilder.listener.onPageLoaded(new android.webkit.WebView());`;
 
+test('packaged fallback uses player origin to recover cached media without relaunching', () => checkJava(`
+  MainActivity a=new MainActivity();a.onCreate(null);a.onResume();
+  android.webkit.WebView w=new android.webkit.WebView();w.url="https://localhost/offline.html";
+  a.bridgeBuilder.listener.onPageLoaded(w);
+  require("https://telahub.app/app".equals(w.base)&&w.html!=null,"Local viewer restores player origin");
+  require(Context.launches==0&&!Relaunch.allowed(a),"No recovery loop on offline startup");
+  a.bridgeBuilder.listener.onPageLoaded(w);Handler.advance(60000);
+  require(Relaunch.allowed(a),"Stable offline viewer can arm recovery");
+`));
+
 test('no recovery until the page loads and stays in front for a full minute', () => checkJava(`
   MainActivity a=new MainActivity();a.onCreate(null);a.onResume();Handler.advance(120000);
   require(!Relaunch.allowed(a)&&Context.alarms.calls==0,"No recovery on a blank startup");
