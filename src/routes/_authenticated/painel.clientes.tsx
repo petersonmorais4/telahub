@@ -69,7 +69,7 @@ function ClientsPage() {
         const cur = screensByMedia.get(it.media_id) ?? [];
         screensByMedia.set(it.media_id, [...new Set([...cur, ...names])]);
       }
-      return { clients: groupClients(media, (revR.data ?? []) as ClientRevenue[]), screensByMedia, allMedia: media.filter((x) => !isInternalMedia(x.title)) };
+      return { clients: groupClients(media, (revR.data ?? []) as ClientRevenue[]), screensByMedia, allMedia: media.filter((x) => !isInternalMedia(x.title, x.type)) };
     },
     staleTime: 60_000,
   });

@@ -42,4 +42,9 @@ describe("groupClients", () => {
   it("internal media is ignored", () => {
     assert.equal(groupClients([m("a", null, null, "Notícias G1"), m("b", null, null, "tempo jundiai"), m("c", null, null, "ibovespa hoje"), m("d", null, null, "TelaHUB Anuncie Aqui")], []).length, 0);
   });
+  it("the movie showtime board is never a client", () => {
+    const movies = { ...m("a", null, null, "Cinema em cartaz – Maxi Shopping"), type: "movies" };
+    assert.equal(groupClients([movies, m("b", "Luan Lima", "l@x.com", "Luarts Pintura")], []).length, 1);
+    assert.equal(groupClients([movies], [])[0], undefined);
+  });
 });

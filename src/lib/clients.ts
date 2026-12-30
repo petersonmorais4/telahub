@@ -12,15 +12,15 @@ export const clientKey = (name: string) =>
 export const artKey = (title: string) =>
   clientKey(title.replace(/\.(png|jpe?g|webp|mp4|mov)$/i, "")).replace(/\b(vertical|horizontal)\b/g, "").replace(/\d+\s*$/, "").replace(/\s+/g, " ").trim();
 
-const INTERNAL = [/^noticias\b/, /^tempo\b/, /^ibovespa\b/, /^telahub\b/];
-export const isInternalMedia = (title: string) => INTERNAL.some((r) => r.test(artKey(title)));
+const INTERNAL = [/^noticias\b/, /^tempo\b/, /^ibovespa\b/, /^telahub\b/, /^cinema em cartaz\b/];
+export const isInternalMedia = (title: string, type?: string) => type === "movies" || INTERNAL.some((r) => r.test(artKey(title)));
 
 export function groupClients(media: ClientMedia[], revenues: ClientRevenue[]): ClientGroup[] {
   const parent = new Map<string, string>();
   const find = (x: string): string => { const p = parent.get(x) ?? x; if (p === x) { parent.set(x, x); return x; } const r = find(p); parent.set(x, r); return r; };
   const union = (a: string, b: string) => { const ra = find(a), rb = find(b); if (ra !== rb) parent.set(rb, ra); };
 
-  const ads = media.filter((m) => !isInternalMedia(m.title));
+  const ads = media.filter((m) => !isInternalMedia(m.title, m.type));
   for (const m of ads) {
     const node = `m:${m.id}`; find(node);
     if (m.client_email?.trim()) union(node, `e:${m.client_email.trim().toLowerCase()}`);
