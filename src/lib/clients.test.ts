@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { groupClients } from "./clients";
+import { groupClients, clientActivity, clientToday, type ClientMedia, type ClientRevenue } from "./clients";
 const m = (id: string, client_name: string | null, client_email: string | null = null, title = id) => ({ id, title, type: "image", active: true, start_date: null, end_date: null, client_name, client_email, send_report: true });
 const r = (id: string, client_name: string, amount: number, payment_date: string, media_id: string | null = null) => ({ id, client_name, amount, payment_date, payment_method: "pix", recurring: true, recurrence_days: 30, media_id, description: null });
 describe("groupClients", () => {
@@ -46,5 +46,60 @@ describe("groupClients", () => {
     const movies = { ...m("a", null, null, "Cinema em cartaz – Maxi Shopping"), type: "movies" };
     assert.equal(groupClients([movies, m("b", "Luan Lima", "l@x.com", "Luarts Pintura")], []).length, 1);
     assert.equal(groupClients([movies], [])[0], undefined);
+  });
+});
+
+describe("automatic client activity", () => {
+  const date = "2026-12-30";
+  const client = (media: ClientMedia[] = [m("a", "Ana")], revenues: ClientRevenue[] = [r("1", "Ana", 100, "2026-12-01", "a")]) => groupClients(media, revenues)[0]!;
+  it("keeps a live, paid client active including the due date", () => {
+    assert.equal(clientActivity(client(), "2026-12-31", true).inactive, false);
+    assert.equal(clientActivity(client(), "2027-01-01", true).inactive, true);
+  });
+  it("marks an unrenewed recurring payment inactive even with a live ad", () => {
+    const c = client(undefined, [r("1", "Ana", 100, "2026-11-01", "a")]);
+    assert.deepEqual(clientActivity(c, date, true), { inactive: true, reasons: ["Sem renovação registrada"], overdueDate: "2026-12-01" });
+  });
+  it("reactivates after renewal of the overdue obligation", () => {
+    const c = client(undefined, [r("1", "Ana", 100, "2026-11-01", "a"), r("2", "Ana", 100, "2026-12-20", "a")]);
+    assert.equal(clientActivity(c, date, true).inactive, false);
+  });
+  it("marks all paused ads inactive and reactivates when an ad returns", () => {
+    const c = client([{ ...m("a", "Ana"), active: false }]);
+    assert.deepEqual(clientActivity(c, date, true).reasons, ["Sem arte no ar"]);
+    c.media[0]!.active = true;
+    assert.equal(clientActivity(c, date, true).inactive, false);
+  });
+  it("keeps campaigns live through their final Sao Paulo day", () => {
+    const c = client([{ ...m("a", "Ana"), end_date: date }]);
+    assert.equal(clientActivity(c, date, true).inactive, false);
+    assert.equal(clientActivity(c, "2026-12-31", true).inactive, true);
+    assert.equal(clientToday(new Date("2026-12-31T02:59:59Z")), date);
+    assert.equal(clientToday(new Date("2026-12-31T03:00:00Z")), "2026-12-31");
+  });
+  it("does not require all client ads to be live", () => {
+    const c = client([{ ...m("a", "Ana"), end_date: "2026-12-01" }, m("b", "Ana")]);
+    assert.equal(clientActivity(c, date, true).inactive, false);
+  });
+  it("does not infer a missed renewal without recurring payments", () => {
+    assert.equal(clientActivity(client(undefined, []), date, true).inactive, false);
+    assert.equal(clientActivity(client(undefined, [{ ...r("1", "Ana", 100, "2026-11-01", "a"), recurring: false }]), date, true).inactive, false);
+  });
+  it("does not use financial data for partners or restricted access", () => {
+    const c = client(undefined, [r("1", "Ana", 100, "2026-11-01", "a")]);
+    assert.equal(clientActivity(c, date, false).inactive, false);
+    assert.equal(clientActivity(c, date, false).overdueDate, null);
+    c.type = "parceiro";
+    assert.equal(clientActivity(c, date, true).inactive, false);
+  });
+  it("another ad or nonrecurring payment cannot hide an overdue renewal", () => {
+    const c = client([m("a", "Ana"), m("b", "Ana")], [r("1", "Ana", 100, "2026-11-01", "a"), { ...r("2", "Ana", 50, "2026-12-29", "b"), recurring: false }]);
+    assert.equal(c.nextDue, "2026-12-01");
+    assert.equal(clientActivity(c, date, true).inactive, true);
+  });
+  it("a renewal on one ad cannot reactivate another overdue ad", () => {
+    const c = client([m("a", "Ana"), m("b", "Ana")], [r("1", "Ana", 100, "2026-11-01", "a"), r("2", "Ana", 100, "2026-12-29", "b")]);
+    assert.equal(c.nextDue, "2026-12-01");
+    assert.equal(clientActivity(c, date, true).overdueDate, "2026-12-01");
   });
 });

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { z } from "zod";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
@@ -12,11 +13,12 @@ import { Button } from "@/components/ui/button";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { supabase } from "@/integrations/supabase/client";
 import { canSeeFinance, useMyRoles } from "@/lib/my-role";
-import { groupClients, isInternalMedia, type ClientType, type ClientGroup, type ClientMedia, type ClientRevenue } from "@/lib/clients";
+import { groupClients, isInternalMedia, clientToday, isClientMediaLive, clientActivity, type ClientActivity, type ClientType, type ClientGroup, type ClientMedia, type ClientRevenue } from "@/lib/clients";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 export const Route = createFileRoute("/_authenticated/painel/clientes")({
+  validateSearch: z.object({ q: z.string().optional(), tipo: z.string().optional(), situacao: z.string().optional() }),
   head: () => ({
     meta: [
       { title: "TelaHUB — Clientes" },
@@ -33,15 +35,19 @@ export const Route = createFileRoute("/_authenticated/painel/clientes")({
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const fmtDate = (d: string | null) => (d ? new Date(d + "T12:00:00Z").toLocaleDateString("pt-BR", { timeZone: "UTC" }) : "—");
-const today = () => new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
-const isLive = (m: ClientMedia) => m.active && (!m.end_date || m.end_date >= today()) && (!m.start_date || m.start_date <= today());
+const today = clientToday;
+const isLive = (m: ClientMedia) => isClientMediaLive(m, today());
 
 function ClientsPage() {
   const roles = useMyRoles().data ?? [];
   const finance = canSeeFinance(roles);
   const staff = roles.some((r) => r !== "viewer");
-  const [q, setQ] = useState("");
-  const [typeFilter, setTypeFilter] = useState<"all" | ClientType | "none">("all");
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const q = search.q ?? "";
+  const typeFilter = ["pagante", "parceiro", "none"].includes(search.tipo ?? "") ? search.tipo : "all";
+  const inactiveOnly = search.situacao === "inativos";
+  const date = today();
   const [openKey, setOpenKey] = useState<string | null>(null);
 
   const dataQ = useQuery({
@@ -78,23 +84,26 @@ function ClientsPage() {
     const all = dataQ.data?.clients ?? [];
     const t = q.trim().toLowerCase();
     const byType = typeFilter === "all" ? all : all.filter((c) => (typeFilter === "none" ? !c.type : c.type === typeFilter));
-    return t ? byType.filter((c) => c.name.toLowerCase().includes(t) || c.emails.some((e) => e.toLowerCase().includes(t)) || c.arts.some((a) => a.title.toLowerCase().includes(t))) : byType;
-  }, [dataQ.data, q, typeFilter]);
+    const byActivity = inactiveOnly ? byType.filter((c) => clientActivity(c, date, finance).inactive) : byType;
+    return t ? byActivity.filter((c) => c.name.toLowerCase().includes(t) || c.emails.some((e) => e.toLowerCase().includes(t)) || c.arts.some((a) => a.title.toLowerCase().includes(t))) : byActivity;
+  }, [dataQ.data, q, typeFilter, inactiveOnly, date, finance]);
   const open = (dataQ.data?.clients ?? []).find((c) => c.key === openKey || (!!openKey && c.media.some((m) => `m:${m.id}` === openKey))) ?? null;
   const screensOf = (id: string) => dataQ.data?.screensByMedia.get(id) ?? [];
 
   return (
     <AdminShell title="Clientes" description="Tudo de cada cliente em um só lugar: contato, artes e pagamentos.">
-      {dataQ.data && <TypeDashboard clients={dataQ.data.clients} finance={finance} />}
+      {dataQ.data && <TypeDashboard clients={dataQ.data.clients} finance={finance} date={date} />}
       <div className="mb-3 flex flex-wrap gap-2">
         {([["all", "Todos"], ["pagante", "Pagantes"], ["parceiro", "Parceiros"], ["none", "Sem tipo"]] as const).map(([v, l]) => (
-          <Button key={v} size="sm" variant={typeFilter === v ? "default" : "outline"} onClick={() => setTypeFilter(v)}>{l}</Button>
+          <Button key={v} size="sm" variant={typeFilter === v ? "default" : "outline"} onClick={() => void navigate({ search: (prev) => ({ ...prev, tipo: v === "all" ? undefined : v, situacao: v === "all" ? undefined : prev.situacao }), replace: true })}>{l}</Button>
         ))}
+        <Button size="sm" variant={inactiveOnly ? "default" : "outline"} aria-pressed={inactiveOnly} onClick={() => void navigate({ search: (prev) => ({ ...prev, situacao: inactiveOnly ? undefined : "inativos" }), replace: true })}>Inativos</Button>
       </div>
+      <p className="mb-3 text-xs text-muted-foreground">Classificação automática: sem arte no ar{finance ? " ou cobrança recorrente vencida sem renovação registrada" : " (pagamentos não são avaliados neste acesso)"}. O cadastro e os anúncios nas TVs não são alterados.</p>
       <div className="mb-4 flex items-center gap-2">
         <div className="relative w-full max-w-sm">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input className="pl-8" placeholder="Buscar por nome, e-mail ou anúncio" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Input className="pl-8" placeholder="Buscar por nome, e-mail ou anúncio" value={q} onChange={(e) => void navigate({ search: (prev) => ({ ...prev, q: e.target.value || undefined }), replace: true })} />
         </div>
         <span className="text-sm text-muted-foreground">{clients.length} clientes</span>
       </div>
@@ -107,7 +116,7 @@ function ClientsPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {clients.map((c) => (
-          <ClientCard key={c.key} c={c} finance={finance} onOpen={() => setOpenKey(c.media[0] ? `m:${c.media[0].id}` : c.key)} />
+          <ClientCard key={c.key} c={c} finance={finance} date={date} onOpen={() => setOpenKey(c.media[0] ? `m:${c.media[0].id}` : c.key)} />
         ))}
       </div>
 
@@ -117,6 +126,7 @@ function ClientsPage() {
             <>
               <SheetHeader><SheetTitle>{open.name}</SheetTitle></SheetHeader>
               <TypeSelector group={open} canEdit={staff} />
+              <div className="mt-3"><ActivityBadge activity={clientActivity(open, date, finance)} /></div>
               <section className="mt-4 space-y-1 text-sm">
                 <h3 className="font-semibold">Contato</h3>
                 {open.emails.length ? open.emails.map((e) => (
@@ -197,20 +207,27 @@ function Kpi({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ClientCard({ c, finance, onOpen }: { c: ClientGroup; finance: boolean; onOpen: () => void }) {
-  const live = c.media.filter(isLive).length;
-  const overdue = c.nextDue && c.nextDue < today();
+function ActivityBadge({ activity }: { activity: ClientActivity }) {
+  return <span className={`inline-block rounded px-1.5 py-0.5 text-xs ${activity.inactive ? "bg-destructive/15 text-destructive" : "bg-primary/15 text-primary"}`}>
+    {activity.inactive ? `Inativo · ${activity.reasons.join(" · ")}` : "Ativo"}
+    {activity.overdueDate && ` · Vencimento: ${fmtDate(activity.overdueDate)}`}
+  </span>;
+}
+
+function ClientCard({ c, finance, date, onOpen }: { c: ClientGroup; finance: boolean; date: string; onOpen: () => void }) {
+  const live = c.media.filter((m) => isClientMediaLive(m, date)).length;
+  const activity = clientActivity(c, date, finance);
   return (
     <button onClick={onOpen} className="rounded-lg border border-border bg-card p-4 text-left transition hover:border-primary">
       <div className="flex items-start justify-between gap-2"><p className="font-semibold">{c.name}</p><TypeBadge type={c.type} /></div>
       <p className="truncate text-xs text-muted-foreground">{c.emails[0] ?? "Sem e-mail"}</p>
       <div className="mt-3 flex flex-wrap gap-2 text-xs">
+        <ActivityBadge activity={activity} />
         <span className="rounded bg-muted px-1.5 py-0.5">{live} em exibição / {c.arts.length} artes</span>
         {!c.hasContact && <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground">Sem contato</span>}
         {finance && (
           <span className="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5"><Wallet className="h-3 w-3" />{brl(c.total)}</span>
         )}
-        {finance && overdue && <span className="rounded bg-destructive/15 px-1.5 py-0.5 text-destructive">Cobrança vencida</span>}
       </div>
     </button>
   );
@@ -364,7 +381,7 @@ function TypeSelector({ group, canEdit }: { group: ClientGroup; canEdit: boolean
   );
 }
 
-function TypeDashboard({ clients, finance }: { clients: ClientGroup[]; finance: boolean }) {
+function TypeDashboard({ clients, finance, date }: { clients: ClientGroup[]; finance: boolean; date: string }) {
   const pag = clients.filter((c) => c.type === "pagante");
   const par = clients.filter((c) => c.type === "parceiro");
   const none = clients.length - pag.length - par.length;
@@ -383,6 +400,7 @@ function TypeDashboard({ clients, finance }: { clients: ClientGroup[]; finance: 
         <Kpi label="Pagantes" value={String(pag.length)} />
         <Kpi label="Parceiros" value={String(par.length)} />
         <Kpi label="Sem tipo" value={String(none)} />
+        <Kpi label="Inativos" value={String(clients.filter((c) => clientActivity(c, date, finance).inactive).length)} />
         <Kpi label="Artes no ar (pagantes)" value={String(liveOf(pag))} />
         <Kpi label="Artes no ar (parceiros)" value={String(liveOf(par))} />
         {finance && <Kpi label="Receita dos pagantes no mês" value={brl(monthRevenue)} />}

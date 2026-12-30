@@ -1,5 +1,6 @@
 // Groups advertiser data (ad contacts + revenues) into one client folder.
 // Union order: shared e-mail, contact name, revenue media_id, then ad title without orientation suffix.
+import { billingReminders } from "./billing";
 export interface ClientMedia { id: string; title: string; type: string; active: boolean; start_date: string | null; end_date: string | null; client_name: string | null; client_email: string | null; client_phone?: string | null; client_notes?: string | null; client_type?: string | null; send_report: boolean }
 export interface ClientRevenue { id: string; client_name: string; amount: number; payment_date: string; payment_method: string; recurring: boolean; recurrence_days: number; media_id: string | null; description: string | null }
 export type ClientType = "pagante" | "parceiro";
@@ -14,6 +15,19 @@ export const artKey = (title: string) =>
 
 const INTERNAL = [/^noticias\b/, /^tempo\b/, /^ibovespa\b/, /^telahub\b/, /^cinema em cartaz\b/];
 export const isInternalMedia = (title: string, type?: string) => type === "movies" || INTERNAL.some((r) => r.test(artKey(title)));
+
+export const clientToday = (now = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+export const isClientMediaLive = (m: ClientMedia, date: string) => m.active && (!m.start_date || m.start_date <= date) && (!m.end_date || m.end_date >= date);
+export interface ClientActivity { inactive: boolean; reasons: string[]; overdueDate: string | null }
+export function clientActivity(client: ClientGroup, date: string, finance: boolean): ClientActivity {
+  const reasons: string[] = [];
+  const overdueDate = finance && client.type === "pagante"
+    ? billingReminders(client.revenues, date, 0).find((r) => r.daysLeft < 0)?.dueDate ?? null
+    : null;
+  if (overdueDate) reasons.push("Sem renovação registrada");
+  if (!client.media.some((m) => isClientMediaLive(m, date))) reasons.push("Sem arte no ar");
+  return { inactive: reasons.length > 0, reasons, overdueDate };
+}
 
 export function groupClients(media: ClientMedia[], revenues: ClientRevenue[]): ClientGroup[] {
   const parent = new Map<string, string>();
@@ -71,12 +85,8 @@ export function groupClients(media: ClientMedia[], revenues: ClientRevenue[]): C
     g.arts = [...arts.values()].sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
     if (!g.name) g.name = g.arts[0]?.title ?? g.revenues[0]?.client_name?.trim() ?? "Sem nome";
     if (!g.explicitType) g.type = g.revenues.length ? "pagante" : null;
-    const last = [...g.revenues].sort((a, b) => b.payment_date.localeCompare(a.payment_date))[0];
-    if (last?.recurring) {
-      const d = new Date(last.payment_date + "T12:00:00Z");
-      d.setUTCDate(d.getUTCDate() + (last.recurrence_days || 30));
-      g.nextDue = d.toISOString().slice(0, 10);
-    }
+    // The earliest outstanding per-ad obligation must not be hidden by another ad's payment.
+    g.nextDue = billingReminders(g.revenues, "2000-01-01", Infinity)[0]?.dueDate ?? null;
   }
   return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 }

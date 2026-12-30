@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Classificar clientes inativos automaticamente por campanhas e renovação, com motivo, filtro e resumo; 18 testes passaram e compilação OK.
+- [ ] Conferir visualmente o filtro Inativos em Clientes: a sessão fornecida foi recusada como inválida pelo painel; depende de sessão válida na prévia.
+
 - [x] Continuar reprodução com cache parcial no player e adicionar emergência offline embarcada somente à v2; 12 testes de política/som, 16 testes Android e cinco cenários no navegador passaram. A abertura no aparelho real continua pendente.
 - [ ] Gerar e instalar a v2 com emergência offline e confirmar na TV Box: depende da geração no GitHub e do teste no aparelho.
 
